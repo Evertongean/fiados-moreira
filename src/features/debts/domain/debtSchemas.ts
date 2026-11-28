@@ -59,7 +59,7 @@ const formDate = (optional = false) =>
       'Informe uma data válida no formato DD/MM/AAAA.',
     );
 
-const embeddedCustomerFormSchema = customerFormSchema.pick({
+export const debtCustomerFormSchema = customerFormSchema.pick({
   name: true,
   phone: true,
   address: true,
@@ -67,7 +67,7 @@ const embeddedCustomerFormSchema = customerFormSchema.pick({
 
 export const debtFormSchema = z.object({
   customerId: z.union([z.literal(''), z.string().uuid('Selecione um cliente válido.')]),
-  customer: embeddedCustomerFormSchema,
+  customer: debtCustomerFormSchema,
   vehicleId: z.union([z.literal(''), z.string().uuid('Selecione um veículo válido.')]),
   description: z.string().trim().min(1, 'Informe o serviço ou produto.').max(500),
   totalCents: z
@@ -87,6 +87,7 @@ export const debtFormSchema = z.object({
 
 export type CreateDebtInput = z.input<typeof createDebtSchema>;
 export type CreateDebtWithoutCustomerInput = Omit<CreateDebtInput, 'customerId'>;
+export type DebtCustomerFormValues = z.input<typeof debtCustomerFormSchema>;
 export type UpdateDebtInput = z.input<typeof updateDebtSchema>;
 export type CancelDebtInput = z.input<typeof cancelDebtSchema>;
 export type DebtFormValues = z.input<typeof debtFormSchema>;
