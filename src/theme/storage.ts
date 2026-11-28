@@ -12,7 +12,7 @@ export function isThemePreference(value: unknown): value is ThemePreference {
 
 export async function loadThemePreference(): Promise<ThemePreference> {
   const storedPreference = await AsyncStorage.getItem(THEME_PREFERENCE_STORAGE_KEY);
-  return isThemePreference(storedPreference) ? storedPreference : 'system';
+  return isThemePreference(storedPreference) ? storedPreference : 'light';
 }
 
 export async function saveThemePreference(preference: ThemePreference): Promise<void> {

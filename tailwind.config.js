@@ -24,6 +24,9 @@ module.exports = {
         destructive: semanticColor('destructive'),
         info: semanticColor('info'),
         disabled: semanticColor('disabled'),
+        'overdue-surface': semanticColor('overdue-surface'),
+        'overdue-border': semanticColor('overdue-border'),
+        'overdue-foreground': semanticColor('overdue-foreground'),
         brand: {
           dark: '#10271F',
           primary: '#184D37',

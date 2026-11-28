@@ -316,7 +316,7 @@ function DashboardSummaryCard({
 }) {
   const { tokens } = useTheme();
   const overdue = variant === 'overdue';
-  const color = overdue ? tokens.colors.destructive : tokens.colors.primary;
+  const color = overdue ? tokens.colors.overdueForeground : tokens.colors.primary;
 
   return (
     <Card
@@ -325,8 +325,8 @@ function DashboardSummaryCard({
       style={[
         styles.summaryCard,
         {
-          backgroundColor: overdue ? `${tokens.colors.destructive}12` : tokens.colors.secondary,
-          borderColor: overdue ? `${tokens.colors.destructive}40` : tokens.colors.accent,
+          backgroundColor: overdue ? tokens.colors.overdueSurface : tokens.colors.secondary,
+          borderColor: overdue ? tokens.colors.overdueBorder : tokens.colors.accent,
         },
       ]}
       variant="outlined"
@@ -335,7 +335,7 @@ function DashboardSummaryCard({
         <View style={styles.summaryHeader}>
           <View style={styles.summaryTitle}>
             <Icon color={color} size={18} />
-            <AppText color={overdue ? 'destructive' : 'primary'} variant="bodySmall">
+            <AppText color={overdue ? 'overdueForeground' : 'primary'} variant="bodySmall">
               {title}
             </AppText>
           </View>
@@ -351,7 +351,7 @@ function DashboardSummaryCard({
             </View>
           ) : null}
         </View>
-        <AppText color={overdue ? 'destructive' : 'primary'} variant="h3">
+        <AppText color={overdue ? 'overdueForeground' : 'primary'} variant="h3">
           {hidden ? 'R$ ••••••' : formatBRLCents(valueCents)}
         </AppText>
         <AppText color="textSecondary" variant="caption">
@@ -465,7 +465,7 @@ const styles = StyleSheet.create({
   notificationBadgeText: { fontSize: 9, lineHeight: 11 },
   divider: { height: StyleSheet.hairlineWidth, width: '100%' },
   section: { gap: 10 },
-  summaryCards: { gap: 10 },
+  summaryCards: { gap: 12 },
   summaryCard: { minHeight: 104 },
   summaryContent: { position: 'relative', gap: 2 },
   summaryHeader: {

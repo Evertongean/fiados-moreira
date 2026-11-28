@@ -29,6 +29,9 @@ export const lightColors: SemanticColors = {
   info: '#1D4ED8',
   disabled: '#94A3B8',
   overlay: '#0F172A',
+  overdueSurface: '#FDE8E8',
+  overdueBorder: '#DC9292',
+  overdueForeground: '#A52D2D',
 };
 
 export const darkColors: SemanticColors = {
@@ -50,4 +53,7 @@ export const darkColors: SemanticColors = {
   info: '#60A5FA',
   disabled: '#64748B',
   overlay: '#020806',
+  overdueSurface: '#FDE8E8',
+  overdueBorder: '#DC9292',
+  overdueForeground: '#A52D2D',
 };

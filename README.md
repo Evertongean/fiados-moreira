@@ -121,7 +121,7 @@ O produto é exclusivamente mobile. Não há alvo web configurado.
 
 ## Design System e temas
 
-O aplicativo oferece tema claro, escuro e automático, com preferência persistida localmente. A navegação e todas as telas acompanham o tema; a família Inter é carregada antes de liberar a interface.
+O aplicativo usa o tema claro como padrão e oferece também os modos escuro e automático, com preferência persistida localmente. A navegação e todas as telas acompanham o tema; a família Inter é carregada antes de liberar a interface.
 
 Em desenvolvimento, execute `npm start`, abra **Ajustes → Sobre** e use o botão **Abrir galeria do Design System**. A rota protegida `/dev/design-system` reúne os componentes e permite testar inputs, moeda, toasts, diálogo, ocultação de saldo e troca de tema. Todo o segmento `/dev` redireciona em bundles de produção.
 

@@ -41,6 +41,11 @@ describe('theme persistence', () => {
 
   it('ignores corrupt persisted values', async () => {
     jest.mocked(AsyncStorage.getItem).mockResolvedValueOnce('invalid');
-    await expect(loadThemePreference()).resolves.toBe('system');
+    await expect(loadThemePreference()).resolves.toBe('light');
+  });
+
+  it('defaults to light when no preference has been saved', async () => {
+    jest.mocked(AsyncStorage.getItem).mockResolvedValueOnce(null);
+    await expect(loadThemePreference()).resolves.toBe('light');
   });
 });

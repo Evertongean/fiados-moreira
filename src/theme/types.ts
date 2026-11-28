@@ -22,6 +22,9 @@ export interface SemanticColors {
   info: string;
   disabled: string;
   overlay: string;
+  overdueSurface: string;
+  overdueBorder: string;
+  overdueForeground: string;
 }
 
 export type SemanticColorName = keyof SemanticColors;

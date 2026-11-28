@@ -5,7 +5,7 @@ import { DashboardScreen } from '@/features/dashboard/DashboardScreen';
 import { renderWithTheme } from '../render';
 
 const mockPush = jest.fn();
-const mockGetSnapshot = jest.fn().mockResolvedValue({
+const mockSnapshot = {
   summary: {
     receivableCents: 125_000,
     overdueCents: 35_000,
@@ -22,7 +22,8 @@ const mockGetSnapshot = jest.fn().mockResolvedValue({
   priorityOverdueDebts: [],
   recentActivities: [],
   currentCivilDate: '2026-11-27',
-});
+};
+const mockGetSnapshot = jest.fn().mockResolvedValue(mockSnapshot);
 
 jest.mock('expo-router', () => ({
   useFocusEffect: (callback: () => void) => require('react').useEffect(callback, [callback]),
@@ -39,6 +40,7 @@ jest.mock('@/hooks/useDatabase', () => ({
 describe('dashboard screen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockGetSnapshot.mockResolvedValue(mockSnapshot);
   });
 
   it('renders the compact Home without the logo, chart or recent activities', async () => {
@@ -59,9 +61,11 @@ describe('dashboard screen', () => {
     expect(screen.getByRole('button', { name: 'Registrar pagamento' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Abrir fiados atrasados' })).toHaveStyle({
       minHeight: 104,
-      backgroundColor: '#B91C1C12',
-      borderColor: '#B91C1C40',
+      backgroundColor: '#FDE8E8',
+      borderColor: '#DC9292',
     });
+    expect(screen.getByText('Total em atraso')).toHaveStyle({ color: '#A52D2D' });
+    expect(screen.getByText('R$ 350,00')).toHaveStyle({ color: '#A52D2D' });
     expect(screen.getByRole('button', { name: 'Novo fiado' })).toHaveStyle({
       minHeight: 72,
       flex: 1,
@@ -97,6 +101,28 @@ describe('dashboard screen', () => {
     expect(screen.getByText('Registrar pagamento').parent).toHaveStyle({
       backgroundColor: '#245640',
       flexDirection: 'column',
+    });
+    unmount();
+  });
+
+  it('keeps the complete overdue card styled when the total is zero', async () => {
+    mockGetSnapshot.mockResolvedValue({
+      ...mockSnapshot,
+      summary: {
+        ...mockSnapshot.summary,
+        overdueCents: 0,
+        overdueDebtCount: 0,
+      },
+    });
+
+    const { unmount } = await renderWithTheme(<DashboardScreen />);
+
+    expect(await screen.findByText('R$ 0,00')).toHaveStyle({ color: '#A52D2D' });
+    expect(screen.getByRole('button', { name: 'Abrir fiados atrasados' })).toHaveStyle({
+      minHeight: 104,
+      backgroundColor: '#FDE8E8',
+      borderColor: '#DC9292',
+      borderRadius: 16,
     });
     unmount();
   });

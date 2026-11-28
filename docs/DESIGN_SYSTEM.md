@@ -55,6 +55,9 @@ Os componentes usam papéis semânticos, nunca uma cor literal quando existe um 
 | `info`              | `#1D4ED8` | `#60A5FA` | Informação e estado parcial.        |
 | `disabled`          | `#94A3B8` | `#64748B` | Conteúdo indisponível.              |
 | `overlay`           | `#0F172A` | `#020806` | Fundo de modal com transparência.   |
+| `overdueSurface`    | `#FDE8E8` | `#FDE8E8` | Fundo do resumo financeiro vencido. |
+| `overdueBorder`     | `#DC9292` | `#DC9292` | Borda do resumo financeiro vencido. |
+| `overdueForeground` | `#A52D2D` | `#A52D2D` | Conteúdo do resumo vencido.         |
 
 As mesmas cores alimentam propriedades React Native e variáveis CSS do NativeWind no `ThemeProvider`, evitando fontes de verdade concorrentes.
 
@@ -91,6 +94,8 @@ Pesos disponíveis: `regular` (400), `medium` (500), `semibold` (600) e `bold` (
 ## Temas
 
 `ThemeProvider` é a fonte única de preferência e tokens. `useTheme` expõe:
+
+O modo claro é a aparência padrão em uma instalação sem preferência salva. As opções escura e automática continuam disponíveis e, quando selecionadas, permanecem persistidas localmente.
 
 - `preference`: `light`, `dark` ou `system`;
 - `resolvedTheme`: tema efetivamente renderizado;

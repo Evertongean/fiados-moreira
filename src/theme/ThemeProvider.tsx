@@ -43,12 +43,15 @@ function createNativeWindVariables(tokens: ThemeTokens) {
     '--color-destructive': hexToRgbChannels(tokens.colors.destructive),
     '--color-info': hexToRgbChannels(tokens.colors.info),
     '--color-disabled': hexToRgbChannels(tokens.colors.disabled),
+    '--color-overdue-surface': hexToRgbChannels(tokens.colors.overdueSurface),
+    '--color-overdue-border': hexToRgbChannels(tokens.colors.overdueBorder),
+    '--color-overdue-foreground': hexToRgbChannels(tokens.colors.overdueForeground),
   });
 }
 
 export function ThemeProvider({ children }: PropsWithChildren) {
   const systemTheme = useColorScheme();
-  const [preference, setPreferenceState] = useState<ThemePreference>('system');
+  const [preference, setPreferenceState] = useState<ThemePreference>('light');
   const [isReady, setIsReady] = useState(false);
   const resolvedTheme = resolveTheme(preference, systemTheme);
   const tokens = useMemo(() => createThemeTokens(resolvedTheme), [resolvedTheme]);
