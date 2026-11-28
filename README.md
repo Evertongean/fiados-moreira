@@ -24,8 +24,8 @@ Nesta etapa, **a fundação técnica, o Design System, a navegação, a infraest
 
 ## Stack
 
-- Implementado: React Native 0.88, Expo SDK 58, TypeScript estrito, Expo Router, NativeWind 4/Tailwind CSS 3, Lucide React Native, React Native SVG/Reanimated, Inter/Expo Font, AsyncStorage para aparência, Expo SQLite, Drizzle ORM/Kit, Expo Crypto, Expo Notifications, Expo Clipboard, Expo Print/FileSystem/Sharing, React Hook Form, Zod, Supabase JS/PostgreSQL versionado, Jest 30, pgTAP, React Native Testing Library, ESLint e Prettier.
-- Planejado: Zustand, autenticação/sincronização Supabase, SecureStore, Local Authentication e EAS Build.
+- Implementado: React Native 0.88, Expo SDK 58, TypeScript estrito, Expo Router, NativeWind 4/Tailwind CSS 3, Lucide React Native, React Native SVG/Reanimated, Inter/Expo Font, AsyncStorage para aparência, Zustand para rascunhos efêmeros, Expo SQLite, Drizzle ORM/Kit, Expo Crypto, Expo Notifications, Expo Clipboard, Expo Print/FileSystem/Sharing, React Hook Form, Zod, Supabase JS/PostgreSQL versionado, Jest 30, pgTAP, React Native Testing Library, ESLint e Prettier.
+- Planejado: autenticação/sincronização Supabase, SecureStore, Local Authentication e EAS Build.
 
 Dependências planejadas serão adicionadas apenas quando houver uso real.
 

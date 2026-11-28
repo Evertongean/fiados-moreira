@@ -71,7 +71,7 @@ SQLite continua sendo a fonte de verdade operacional. Sem credenciais ou interne
 
 ## Gerenciamento de estado
 
-SQLite será a fonte de dados persistentes. Zustand será usado apenas para estado global efêmero (sessão desbloqueada, preferências de UI, filtros compartilhados e status de sync). Estado local permanece no componente; formulários usam React Hook Form e Zod. Valores derivados financeiros são calculados por funções puras ou consultas consistentes, sem cópias mutáveis em várias stores.
+SQLite permanece como fonte de dados persistentes. Zustand é usado somente para estado global efêmero: atualmente mantém em memória o rascunho do novo cliente entre as rotas do cadastro de fiado, sem persistência ou dados pessoais na URL. Estado local permanece no componente; formulários usam React Hook Form e Zod. Valores derivados financeiros são calculados por funções puras ou consultas consistentes, sem cópias mutáveis em várias stores.
 
 ## Tratamento de erros
 
@@ -160,7 +160,7 @@ Jest 30, `jest-expo` e React Native Testing Library foram antecipados no Prompt 
 - `DebtRepository` oferece projeções agregadas por workspace; totais e situação são produzidos pelas funções financeiras do domínio, não pelas telas.
 - Pesquisa por cliente, descrição e placa normaliza texto em memória depois da consulta isolada por workspace, sem migration prematura.
 - Cliente é imutável na edição; veículo pode ser removido ou trocado somente por outro ativo do mesmo cliente. As validações são repetidas dentro da transação.
-- Perfis de cliente e veículo consultam seus fiados reais e recarregam no foco. SQLite continua como fonte operacional única, sem Zustand ou cache paralelo.
+- Perfis de cliente e veículo consultam seus fiados reais e recarregam no foco. SQLite continua como fonte operacional única; Zustand mantém somente o rascunho efêmero entre as etapas do novo fiado e não funciona como cache financeiro.
 - O schema do Prompt 04 já atendia ao módulo; nenhuma migration ou dependência foi adicionada.
 
 ## Decisões do Prompt 08

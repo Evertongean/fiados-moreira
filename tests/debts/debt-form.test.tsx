@@ -56,7 +56,6 @@ function Harness({
   const {
     control,
     handleSubmit,
-    setValue,
     formState: { errors },
   } = useForm<DebtFormValues, unknown, DebtFormOutput>({
     defaultValues: initialValues,
@@ -69,7 +68,6 @@ function Harness({
         customerLocked={customerLocked}
         customers={customers}
         errors={errors}
-        setValue={setValue}
         vehicles={[]}
       />
       <Button label="Salvar fiado" onPress={() => void handleSubmit(onSubmit)()} />
@@ -104,25 +102,27 @@ describe('DebtForm', () => {
     );
   });
 
-  it('finds an existing customer by phone and fills their data', async () => {
-    const user = userEvent.setup();
+  it('shows the unsaved customer selected in the previous step', async () => {
     await renderWithTheme(
       <Harness
         customerLocked={false}
         initialValues={{
           ...defaults,
           customerId: '',
-          customer: { name: '', phone: '', address: '' },
+          customer: {
+            name: 'Novo Cliente',
+            phone: '(84) 98888-7777',
+            address: 'Rua Nova, 20',
+          },
         }}
         onSubmit={jest.fn()}
       />,
     );
 
-    await user.type(screen.getByLabelText('Buscar cliente existente (opcional)'), '999999999');
-    await user.press(screen.getByRole('radio', { name: 'Cliente Teste' }));
-
-    expect(screen.getByText('Cliente selecionado')).toBeOnTheScreen();
-    expect(screen.getByText('(84) 99999-9999')).toBeOnTheScreen();
-    expect(screen.getByText('Rua da Oficina, 10')).toBeOnTheScreen();
+    expect(screen.getByText('Novo cliente')).toBeOnTheScreen();
+    expect(screen.getByText('Novo Cliente')).toBeOnTheScreen();
+    expect(screen.getByText('(84) 98888-7777')).toBeOnTheScreen();
+    expect(screen.getByText('Rua Nova, 20')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Buscar cliente existente')).not.toBeOnTheScreen();
   });
 });

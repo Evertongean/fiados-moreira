@@ -6,8 +6,9 @@ import { useForm, useWatch } from 'react-hook-form';
 import { Alert as NativeAlert, BackHandler, StyleSheet, View } from 'react-native';
 
 import { RouteState } from '@/components/layouts/RouteState';
-import { Alert, Button, EmptyState, Header, LoadingState, Screen, useToast } from '@/components/ui';
+import { Button, EmptyState, Header, LoadingState, Screen, useToast } from '@/components/ui';
 import type { CustomerRow, VehicleRow } from '@/database/schema';
+import { DebtCustomerSelection } from '@/features/debts/components/DebtCustomerSelection';
 import { DebtForm } from '@/features/debts/components/DebtForm';
 import {
   debtFormSchema,
@@ -18,7 +19,9 @@ import {
 } from '@/features/debts/domain/debtSchemas';
 import { formatCivilDate, parseCivilDate } from '@/features/debts/domain/debtUtils';
 import { useDatabase } from '@/hooks/useDatabase';
+import { useNewDebtDraftStore } from '@/stores/newDebtDraftStore';
 import { getCivilDate } from '@/utils/date';
+import { formatBrazilianPhone } from '@/utils/phone';
 import { createUuid } from '@/utils/uuid';
 
 export interface DebtFormScreenProps {
@@ -27,6 +30,9 @@ export interface DebtFormScreenProps {
   initialCustomerId?: string;
   initialVehicleId?: string;
 }
+
+type CreateStep = 'selectCustomer' | 'debt';
+type CustomerSource = 'existing' | 'new' | null;
 
 function friendlyError(error: unknown): string {
   const code = typeof error === 'object' && error && 'code' in error ? String(error.code) : '';
@@ -57,7 +63,19 @@ export function DebtFormScreen({
   const [isSaving, setIsSaving] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const isEdit = mode === 'edit';
+  const [createStep, setCreateStep] = useState<CreateStep>(
+    isEdit || initialCustomerId ? 'debt' : 'selectCustomer',
+  );
+  const [customerSource, setCustomerSource] = useState<CustomerSource>(
+    initialCustomerId ? 'existing' : null,
+  );
   const initializedCustomer = useRef('');
+  const handledCustomerCompletion = useRef(0);
+  const newCustomerDraft = useNewDebtDraftStore((state) => state.customer);
+  const customerCompletionVersion = useNewDebtDraftStore(
+    (state) => state.customerCompletionVersion,
+  );
+  const resetNewDebtDraft = useNewDebtDraftStore((state) => state.reset);
   const {
     control,
     getValues,
@@ -82,6 +100,7 @@ export function DebtFormScreen({
   const selectedCustomerId = useWatch({ control, name: 'customerId' });
 
   const leave = () => {
+    if (!isEdit) resetNewDebtDraft();
     if (router.canGoBack()) router.back();
     else router.replace('/debts');
   };
@@ -93,9 +112,33 @@ export function DebtFormScreen({
     ]);
   };
 
+  const returnToCustomerSelection = () => setCreateStep('selectCustomer');
+  const handleBack = () => {
+    if (!isEdit && createStep === 'debt' && !initialCustomerId) {
+      returnToCustomerSelection();
+      return;
+    }
+    requestLeave();
+  };
+
+  useEffect(() => {
+    if (!isEdit) resetNewDebtDraft();
+  }, [isEdit, resetNewDebtDraft]);
+
+  useEffect(() => {
+    if (isEdit || !customerCompletionVersion) return;
+    if (handledCustomerCompletion.current === customerCompletionVersion) return;
+    handledCustomerCompletion.current = customerCompletionVersion;
+    setValue('customerId', '', { shouldDirty: true, shouldValidate: true });
+    setValue('customer', newCustomerDraft, { shouldDirty: true, shouldValidate: true });
+    setValue('vehicleId', '', { shouldDirty: true });
+    setCustomerSource('new');
+    setCreateStep('debt');
+  }, [customerCompletionVersion, isEdit, newCustomerDraft, setValue]);
+
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      requestLeave();
+      handleBack();
       return true;
     });
     return () => subscription.remove();
@@ -123,6 +166,7 @@ export function DebtFormScreen({
           if (!active) return;
           setCustomers([owner]);
           initializedCustomer.current = owner.id;
+          setCustomerSource('existing');
           reset({
             customerId: owner.id,
             customer: {
@@ -149,6 +193,8 @@ export function DebtFormScreen({
         const preferredCustomer = activeCustomers.find((item) => item.id === initialCustomerId);
         const preferred = preferredCustomer?.id ?? '';
         initializedCustomer.current = preferred ?? '';
+        setCustomerSource(preferred ? 'existing' : null);
+        setCreateStep(preferred ? 'debt' : 'selectCustomer');
         reset({
           customerId: preferred ?? '',
           customer: preferredCustomer
@@ -211,6 +257,22 @@ export function DebtFormScreen({
     };
   }, [getValues, isEdit, repositories.vehicles, selectedCustomerId, setValue, workspace.id]);
 
+  const selectCustomer = (customer: CustomerRow) => {
+    setValue('customerId', customer.id, { shouldDirty: true, shouldValidate: true });
+    setValue(
+      'customer',
+      {
+        name: customer.name,
+        phone: formatBrazilianPhone(customer.whatsapp ?? customer.phone) ?? '',
+        address: customer.address ?? '',
+      },
+      { shouldDirty: true, shouldValidate: true },
+    );
+    setValue('vehicleId', '', { shouldDirty: true });
+    setCustomerSource('existing');
+    setCreateStep('debt');
+  };
+
   const submit = handleSubmit(async (values) => {
     const serviceDate = parseCivilDate(values.serviceDate);
     const dueDate = values.dueDate.trim() ? parseCivilDate(values.dueDate) : null;
@@ -258,6 +320,7 @@ export function DebtFormScreen({
               newCustomerId,
               operationId,
             );
+      if (!isEdit) resetNewDebtDraft();
       reset(values);
       showToast({
         title: isEdit ? 'Fiado atualizado com sucesso!' : 'Fiado cadastrado com sucesso!',
@@ -291,7 +354,7 @@ export function DebtFormScreen({
   if (status === 'error') {
     return (
       <Screen contentContainerStyle={styles.page}>
-        <Header onBack={requestLeave} title={isEdit ? 'Editar fiado' : 'Novo fiado'} />
+        <Header onBack={handleBack} title={isEdit ? 'Editar fiado' : 'Novo fiado'} />
         <EmptyState
           action={{
             label: 'Tentar novamente',
@@ -308,21 +371,33 @@ export function DebtFormScreen({
     );
   }
 
+  if (!isEdit && createStep === 'selectCustomer') {
+    return (
+      <Screen contentContainerStyle={styles.page} keyboardAware scroll>
+        <Header
+          onBack={requestLeave}
+          subtitle="Selecione um cliente para registrar o fiado."
+          title="Novo fiado"
+        />
+        <DebtCustomerSelection
+          customers={customers}
+          onCreateCustomer={() => router.push('/debts/new-customer')}
+          onSelectCustomer={selectCustomer}
+        />
+      </Screen>
+    );
+  }
+
   return (
     <Screen contentContainerStyle={styles.page} keyboardAware scroll>
       <Header
-        onBack={requestLeave}
+        onBack={handleBack}
         subtitle={
           isEdit
             ? 'Valores são salvos em centavos e a operação é auditada localmente.'
-            : 'Selecione um cliente existente ou cadastre-o junto com o fiado.'
+            : 'Confira o cliente e preencha os dados do fiado.'
         }
         title={isEdit ? 'Editar fiado' : 'Novo fiado'}
-      />
-      <Alert
-        description="O lançamento funciona sem internet e só é confirmado após a gravação no SQLite."
-        title="Cadastro offline"
-        variant="info"
       />
       <DebtForm
         control={control}
@@ -330,7 +405,9 @@ export function DebtFormScreen({
         customers={customers}
         disabled={isSaving}
         errors={errors}
-        setValue={setValue}
+        onChangeCustomer={
+          !isEdit && !initialCustomerId && customerSource ? returnToCustomerSelection : undefined
+        }
         vehicles={vehicles}
       />
       <View style={styles.actions}>

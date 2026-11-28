@@ -49,6 +49,7 @@ As tabs usam `backBehavior="history"`, cores dos tokens semânticos, área segur
 | Editar veículo        | `/vehicles/[id]/edit`     | Edição preservando proprietário       | Funcional       | Prompt 06                 |
 | Fiados                | `/debts`                  | Pesquisa, filtros e listagem SQLite   | Funcional       | Prompt 07                 |
 | Novo fiado            | `/debts/new`              | Cadastro validado e auditado          | Funcional       | Prompt 07                 |
+| Cliente do novo fiado | `/debts/new-customer`     | Rascunho validado antes do lançamento | Funcional       | Prompt 07                 |
 | Detalhes do fiado     | `/debts/[id]`             | Resumo, situação e pagamentos         | Funcional       | Prompt 07                 |
 | Editar fiado          | `/debts/[id]/edit`        | Edição validada e auditada            | Funcional       | Prompt 07                 |
 | Criar lembrete        | `/debts/[id]/reminder`    | Agendamento local personalizado       | Funcional       | Prompt 12                 |
