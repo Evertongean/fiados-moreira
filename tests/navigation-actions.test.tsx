@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import NotFoundScreen from '@/app/+not-found';
 import { PageHeader } from '@/components/navigation/PageHeader';
@@ -57,8 +57,43 @@ describe('navigation actions', () => {
   it('opens the new debt screen from the debts section', async () => {
     await renderWithTheme(<DebtsScreen />);
 
-    fireEvent.press(screen.getByText('Novo fiado'));
+    const newDebtButton = screen.getByRole('button', { name: 'Novo fiado' });
+
+    expect(newDebtButton).toHaveStyle({
+      backgroundColor: '#245640',
+      borderRadius: 12,
+      opacity: 1,
+    });
+    expect(screen.getByText('Novo fiado')).toHaveStyle({ color: '#FFFFFF', fontWeight: '600' });
+    expect(screen.queryByRole('button', { name: 'Registrar novo fiado' })).not.toBeOnTheScreen();
+    expect(screen.getByText('Registrar fiado')).toHaveStyle({
+      color: '#245640',
+      fontWeight: '600',
+    });
+
+    fireEvent.press(newDebtButton);
     expect(mockRouter.push).toHaveBeenCalledWith('/debts/new');
+  });
+
+  it('renders selectable status filters as filled buttons', async () => {
+    await renderWithTheme(<DebtsScreen />);
+
+    const allFilter = screen.getByRole('button', { name: 'Todos' });
+    const openFilter = screen.getByRole('button', { name: 'Em aberto' });
+
+    expect(allFilter).toHaveProp('accessibilityState', { selected: true });
+    expect(allFilter).toHaveStyle({ backgroundColor: '#245640', borderRadius: 12 });
+    expect(screen.getByText('Todos')).toHaveStyle({ color: '#FFFFFF' });
+    expect(openFilter).toHaveStyle({ backgroundColor: '#E7F1EB', borderRadius: 12 });
+    expect(screen.getByText('Em aberto')).toHaveStyle({ color: '#245640' });
+
+    fireEvent.press(openFilter);
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Em aberto' })).toHaveStyle({
+        backgroundColor: '#245640',
+      }),
+    );
   });
 
   it('uses navigation history when returning from a secondary screen', async () => {

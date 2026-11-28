@@ -1,9 +1,9 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Plus, Wallet } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { AppHeader, FloatingActionButton } from '@/components/navigation';
+import { AppHeader } from '@/components/navigation';
 import {
   Alert,
   AppText,
@@ -147,12 +147,15 @@ export function DebtsScreen() {
             {debts.length === 1 ? 'fiado exibido' : 'fiados exibidos'}
           </AppText>
         </View>
-        <Button
-          icon={Plus}
-          label="Novo fiado"
+        <Pressable
+          accessibilityLabel="Novo fiado"
+          accessibilityRole="button"
           onPress={() => router.push('/debts/new')}
-          size="sm"
-        />
+          style={styles.newDebtButton}
+        >
+          <Plus color="#FFFFFF" size={18} strokeWidth={2.2} />
+          <Text style={styles.newDebtButtonLabel}>Novo fiado</Text>
+        </Pressable>
       </View>
       <SearchInput
         onChangeText={setSearch}
@@ -163,15 +166,32 @@ export function DebtsScreen() {
         contentContainerStyle={styles.filters}
         horizontal
         showsHorizontalScrollIndicator={false}
+        style={styles.filtersScroll}
       >
         {availableFilters.map((option) => (
-          <Button
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: filter === option.value }}
             key={option.value}
-            label={option.label}
             onPress={() => setFilter(option.value)}
-            size="sm"
-            variant={filter === option.value ? 'secondary' : 'outline'}
-          />
+            style={[
+              styles.statusFilterButton,
+              filter === option.value
+                ? styles.statusFilterButtonSelected
+                : styles.statusFilterButtonIdle,
+            ]}
+          >
+            <Text
+              style={[
+                styles.statusFilterLabel,
+                filter === option.value
+                  ? styles.statusFilterLabelSelected
+                  : styles.statusFilterLabelIdle,
+              ]}
+            >
+              {option.label}
+            </Text>
+          </Pressable>
         ))}
       </ScrollView>
       <View style={styles.advancedActions}>
@@ -218,24 +238,35 @@ export function DebtsScreen() {
             data={debts}
             keyExtractor={(debt) => debt.id}
             ListEmptyComponent={
-              <EmptyState
-                action={
-                  search.trim()
-                    ? { label: 'Limpar pesquisa', onPress: () => setSearch('') }
-                    : filter !== 'all'
-                      ? { label: 'Mostrar todos', onPress: () => setFilter('all') }
-                      : { label: 'Registrar fiado', onPress: () => router.push('/debts/new') }
-                }
-                description={
-                  search.trim()
-                    ? 'Tente pesquisar outro cliente, serviço ou placa.'
-                    : filter === 'all'
-                      ? 'Cadastre o primeiro fiado para acompanhar o saldo da oficina.'
-                      : 'Altere o filtro para consultar outras situações.'
-                }
-                icon={Wallet}
-                title={emptyTitle}
-              />
+              <View style={styles.emptyStateContent}>
+                <EmptyState
+                  action={
+                    search.trim()
+                      ? { label: 'Limpar pesquisa', onPress: () => setSearch('') }
+                      : filter !== 'all'
+                        ? { label: 'Mostrar todos', onPress: () => setFilter('all') }
+                        : undefined
+                  }
+                  description={
+                    search.trim()
+                      ? 'Tente pesquisar outro cliente, serviço ou placa.'
+                      : filter === 'all'
+                        ? 'Cadastre o primeiro fiado para acompanhar o saldo da oficina.'
+                        : 'Altere o filtro para consultar outras situações.'
+                  }
+                  icon={Wallet}
+                  title={emptyTitle}
+                />
+                {!search.trim() && filter === 'all' ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.push('/debts/new')}
+                    style={styles.registerDebtAction}
+                  >
+                    <Text style={styles.registerDebtActionLabel}>Registrar fiado</Text>
+                  </Pressable>
+                ) : null}
+              </View>
             }
             renderItem={({ item }) => (
               <DebtListItem
@@ -251,23 +282,61 @@ export function DebtsScreen() {
           />
         )}
       </View>
-      <FloatingActionButton
-        accessibilityLabel="Registrar novo fiado"
-        onPress={() => router.push('/debts/new')}
-      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { gap: 16, paddingBottom: 88 },
+  page: { gap: 16, paddingBottom: 16 },
   summary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   summaryCopy: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  filters: { gap: 8 },
+  newDebtButton: {
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    backgroundColor: '#245640',
+    opacity: 1,
+  },
+  newDebtButtonLabel: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  filtersScroll: { flexGrow: 0, flexShrink: 0 },
+  filters: { gap: 8, paddingRight: 4 },
+  statusFilterButton: {
+    minHeight: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    opacity: 1,
+  },
+  statusFilterButtonSelected: { backgroundColor: '#245640' },
+  statusFilterButtonIdle: { backgroundColor: '#E7F1EB' },
+  statusFilterLabel: { fontSize: 14, fontWeight: '600', textAlign: 'center' },
+  statusFilterLabelSelected: { color: '#FFFFFF' },
+  statusFilterLabelIdle: { color: '#245640' },
   advancedActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   listArea: { flex: 1, minHeight: 180 },
   list: { gap: 10, paddingBottom: 16 },
   emptyList: { flexGrow: 1, justifyContent: 'center' },
+  emptyStateContent: { alignItems: 'center' },
+  registerDebtAction: {
+    minHeight: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+  },
+  registerDebtActionLabel: { color: '#245640', fontSize: 14, fontWeight: '600' },
 });
 
 const DEBT_FILTERS = new Set<DebtListFilter>(FILTERS.map(({ value }) => value));
