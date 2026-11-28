@@ -13,7 +13,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, RefreshControl, StyleSheet, View } from 'react-native';
+import { AppState, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { SectionHeader } from '@/components/navigation';
 import {
@@ -187,28 +187,30 @@ export function DashboardScreen() {
       <View style={styles.section}>
         <SectionHeader title="Ações rápidas" />
         <View style={styles.actionRow}>
-          <View style={styles.halfAction}>
-            <Button
-              accessibilityLabel="Novo fiado"
-              fullWidth
-              icon={Plus}
-              label="Novo fiado"
-              onPress={() => router.push('/debts/new')}
-              variant="primary"
-            />
-          </View>
-          <View style={styles.halfAction}>
-            <Button
-              accessibilityLabel="Registrar pagamento"
-              fullWidth
-              icon={HandCoins}
-              label="Registrar pagamento"
-              onPress={() =>
-                router.push({ pathname: '/debts', params: { filter: 'open', mode: 'payment' } })
-              }
-              variant="primaryOutline"
-            />
-          </View>
+          <Pressable
+            accessibilityLabel="Novo fiado"
+            accessibilityRole="button"
+            onPress={() => router.push('/debts/new')}
+            style={styles.quickActionButton}
+          >
+            <View style={styles.botao}>
+              <Plus color="#FFFFFF" size={20} strokeWidth={2.2} />
+              <Text style={styles.quickActionLabel}>Novo fiado</Text>
+            </View>
+          </Pressable>
+          <Pressable
+            accessibilityLabel="Registrar pagamento"
+            accessibilityRole="button"
+            onPress={() =>
+              router.push({ pathname: '/debts', params: { filter: 'open', mode: 'payment' } })
+            }
+            style={styles.quickActionButton}
+          >
+            <View style={styles.botao}>
+              <HandCoins color="#FFFFFF" size={20} strokeWidth={2.2} />
+              <Text style={styles.quickActionLabel}>Registrar pagamento</Text>
+            </View>
+          </Pressable>
         </View>
       </View>
 
@@ -437,6 +439,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
   },
+
+  botao: {
+    backgroundColor: '#245640',
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'column',
+    gap: 6,
+  },
   headerCopy: { flex: 1, gap: 1 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   notificationAction: { position: 'relative' },
@@ -466,8 +477,26 @@ const styles = StyleSheet.create({
   },
   summaryToggle: { position: 'absolute', right: -8, top: -10, zIndex: 1 },
   summaryTitle: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  actionRow: { flexDirection: 'row', gap: 8 },
-  halfAction: { flex: 1, minWidth: 0 },
+  actionRow: { flexDirection: 'row', gap: 12 },
+  quickActionButton: {
+    minHeight: 72,
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'column',
+    gap: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+    backgroundColor: '#245640',
+    opacity: 1,
+  },
+  quickActionLabel: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
   emptyRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   emptyCopy: { flex: 1, gap: 1 },
   overdueItem: { gap: 8 },

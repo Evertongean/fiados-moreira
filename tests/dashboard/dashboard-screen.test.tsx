@@ -62,6 +62,42 @@ describe('dashboard screen', () => {
       backgroundColor: '#B91C1C12',
       borderColor: '#B91C1C40',
     });
+    expect(screen.getByRole('button', { name: 'Novo fiado' })).toHaveStyle({
+      minHeight: 72,
+      flex: 1,
+      backgroundColor: '#245640',
+      borderRadius: 12,
+      flexDirection: 'column',
+      opacity: 1,
+    });
+    expect(screen.getByRole('button', { name: 'Registrar pagamento' })).toHaveStyle({
+      minHeight: 72,
+      flex: 1,
+      backgroundColor: '#245640',
+      borderRadius: 12,
+      flexDirection: 'column',
+      opacity: 1,
+    });
+    expect(screen.getByText('Novo fiado')).toHaveStyle({
+      color: '#FFFFFF',
+      fontSize: 13,
+      fontWeight: '600',
+      textAlign: 'center',
+    });
+    expect(screen.getByText('Novo fiado').parent).toHaveStyle({
+      backgroundColor: '#245640',
+      flexDirection: 'column',
+    });
+    expect(screen.getByText('Registrar pagamento')).toHaveStyle({
+      color: '#FFFFFF',
+      fontSize: 13,
+      fontWeight: '600',
+      textAlign: 'center',
+    });
+    expect(screen.getByText('Registrar pagamento').parent).toHaveStyle({
+      backgroundColor: '#245640',
+      flexDirection: 'column',
+    });
     unmount();
   });
 
