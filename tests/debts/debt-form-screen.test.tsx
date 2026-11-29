@@ -74,6 +74,13 @@ describe('DebtFormScreen creation flow', () => {
     await waitFor(() =>
       expect(screen.getByLabelText('Buscar cliente existente')).toBeOnTheScreen(),
     );
+    expect(mockCustomerRepository.list).toHaveBeenCalledWith('workspace-test', {
+      status: 'active',
+      sort: 'name_asc',
+    });
+    expect(screen.getByText('Clientes cadastrados')).toBeOnTheScreen();
+    expect(screen.getByText('1 cliente')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Selecionar Matheus Moreira' })).toBeOnTheScreen();
     expect(screen.queryByText('Cadastro offline')).not.toBeOnTheScreen();
     expect(screen.queryByLabelText('Nome completo *')).not.toBeOnTheScreen();
     expect(screen.queryByLabelText('Descrição do serviço ou produto *')).not.toBeOnTheScreen();
