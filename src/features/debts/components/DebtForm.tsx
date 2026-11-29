@@ -15,6 +15,7 @@ export interface DebtFormProps {
   customerLocked?: boolean;
   disabled?: boolean;
   onChangeCustomer?: () => void;
+  onDueDateChange?: (value: string) => void;
 }
 
 export function DebtForm({
@@ -24,6 +25,7 @@ export function DebtForm({
   customerLocked = false,
   disabled = false,
   onChangeCustomer,
+  onDueDateChange,
 }: DebtFormProps) {
   const customerId = useWatch({ control, name: 'customerId' });
   const customerDraft = useWatch({ control, name: 'customer' });
@@ -132,12 +134,16 @@ export function DebtForm({
             <Input
               editable={!disabled}
               error={errors.dueDate?.message}
-              helpText="Deixe em branco se não houver vencimento."
+              helpText="Vencimento sugerido automaticamente. Você pode alterá-lo ou deixá-lo em branco."
               keyboardType="number-pad"
               label="Data de vencimento (opcional)"
               maxLength={10}
               onBlur={field.onBlur}
-              onChangeText={(value) => field.onChange(maskCivilDateInput(value))}
+              onChangeText={(value) => {
+                const masked = maskCivilDateInput(value);
+                field.onChange(masked);
+                onDueDateChange?.(masked);
+              }}
               placeholder="DD/MM/AAAA"
               value={field.value}
             />

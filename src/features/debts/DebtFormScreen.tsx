@@ -2,8 +2,16 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { ReceiptText, Save } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { Alert as NativeAlert, BackHandler, StyleSheet, View } from 'react-native';
+import { useForm, useWatch } from 'react-hook-form';
+import {
+  ActivityIndicator,
+  Alert as NativeAlert,
+  BackHandler,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import { RouteState } from '@/components/layouts/RouteState';
 import { Button, EmptyState, Header, LoadingState, Screen, useToast } from '@/components/ui';
@@ -17,7 +25,11 @@ import {
   type DebtFormOutput,
   type DebtFormValues,
 } from '@/features/debts/domain/debtSchemas';
-import { formatCivilDate, parseCivilDate } from '@/features/debts/domain/debtUtils';
+import {
+  calculateSuggestedDueDate,
+  formatCivilDate,
+  parseCivilDate,
+} from '@/features/debts/domain/debtUtils';
 import { useDatabase } from '@/hooks/useDatabase';
 import { useNewDebtDraftStore } from '@/stores/newDebtDraftStore';
 import { getCivilDate } from '@/utils/date';
@@ -61,11 +73,16 @@ export function DebtFormScreen({ mode, debtId, initialCustomerId }: DebtFormScre
     initialCustomerId ? 'existing' : null,
   );
   const handledCustomerCompletion = useRef(0);
+  const dueDateCustomized = useRef(isEdit);
   const newCustomerDraft = useNewDebtDraftStore((state) => state.customer);
   const customerCompletionVersion = useNewDebtDraftStore(
     (state) => state.customerCompletionVersion,
   );
   const resetNewDebtDraft = useNewDebtDraftStore((state) => state.reset);
+  const [{ dueDate: initialDueDate, serviceDate: initialServiceDate }] = useState(() => {
+    const serviceDate = formatCivilDate(getCivilDate(new Date(), workspace.timezone)) ?? '';
+    return { serviceDate, dueDate: calculateSuggestedDueDate(serviceDate) ?? '' };
+  });
   const {
     control,
     handleSubmit,
@@ -78,8 +95,8 @@ export function DebtFormScreen({ mode, debtId, initialCustomerId }: DebtFormScre
       customer: { name: '', phone: '', address: '' },
       description: '',
       totalCents: null,
-      serviceDate: formatCivilDate(getCivilDate(new Date(), workspace.timezone)) ?? '',
-      dueDate: '',
+      serviceDate: initialServiceDate,
+      dueDate: isEdit ? '' : initialDueDate,
       notes: '',
     },
     mode: 'onBlur',
@@ -98,7 +115,21 @@ export function DebtFormScreen({ mode, debtId, initialCustomerId }: DebtFormScre
     ]);
   };
 
+  const serviceDate = useWatch({ control, name: 'serviceDate' });
   const returnToCustomerSelection = () => setCreateStep('selectCustomer');
+  const handleDueDateChange = () => {
+    dueDateCustomized.current = true;
+  };
+
+  useEffect(() => {
+    if (dueDateCustomized.current) return;
+    const suggestedDueDate = calculateSuggestedDueDate(serviceDate);
+    if (!suggestedDueDate && serviceDate.trim()) return;
+    setValue('dueDate', suggestedDueDate ?? '', {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  }, [serviceDate, setValue]);
   const handleBack = () => {
     if (!isEdit && createStep === 'debt' && !initialCustomerId) {
       returnToCustomerSelection();
@@ -151,6 +182,7 @@ export function DebtFormScreen({ mode, debtId, initialCustomerId }: DebtFormScre
           if (!active) return;
           setCustomers([owner]);
           setCustomerSource('existing');
+          dueDateCustomized.current = true;
           reset({
             customerId: owner.id,
             customer: {
@@ -173,6 +205,7 @@ export function DebtFormScreen({ mode, debtId, initialCustomerId }: DebtFormScre
         });
         if (!active) return;
         setCustomers(activeCustomers);
+        dueDateCustomized.current = false;
         const preferredCustomer = activeCustomers.find((item) => item.id === initialCustomerId);
         const preferred = preferredCustomer?.id ?? '';
         setCustomerSource(preferred ? 'existing' : null);
@@ -188,8 +221,8 @@ export function DebtFormScreen({ mode, debtId, initialCustomerId }: DebtFormScre
             : { name: '', phone: '', address: '' },
           description: '',
           totalCents: null,
-          serviceDate: formatCivilDate(getCivilDate(new Date(), workspace.timezone)) ?? '',
-          dueDate: '',
+          serviceDate: initialServiceDate,
+          dueDate: initialDueDate,
           notes: '',
         });
         setStatus('ready');
@@ -204,6 +237,8 @@ export function DebtFormScreen({ mode, debtId, initialCustomerId }: DebtFormScre
     debtId,
     initialCustomerId,
     isEdit,
+    initialDueDate,
+    initialServiceDate,
     loadAttempt,
     repositories.customers,
     repositories.debts,
@@ -357,24 +392,38 @@ export function DebtFormScreen({ mode, debtId, initialCustomerId }: DebtFormScre
         customers={customers}
         disabled={isSaving}
         errors={errors}
+        onDueDateChange={handleDueDateChange}
         onChangeCustomer={
           !isEdit && !initialCustomerId && customerSource ? returnToCustomerSelection : undefined
         }
       />
       <View style={styles.actions}>
+        <Pressable
+          accessibilityLabel={isEdit ? 'Salvar alterações' : 'Salvar fiado'}
+          accessibilityRole="button"
+          accessibilityState={{ busy: isSaving, disabled: isSaving }}
+          disabled={isSaving}
+          onPress={() => void submit()}
+          style={styles.saveButton}
+        >
+          {isSaving ? (
+            <ActivityIndicator color="#FFFFFF" size="small" />
+          ) : (
+            <View style={styles.saveButtonContent}>
+              <Save color="#FFFFFF" size={20} strokeWidth={2.2} />
+              <Text style={styles.saveButtonLabel}>
+                {isEdit ? 'Salvar alterações' : 'Salvar fiado'}
+              </Text>
+            </View>
+          )}
+        </Pressable>
         <Button
           disabled={isSaving}
           fullWidth
           label="Cancelar"
           onPress={requestLeave}
+          size="lg"
           variant="outline"
-        />
-        <Button
-          fullWidth
-          icon={Save}
-          label={isEdit ? 'Salvar alterações' : 'Salvar fiado'}
-          loading={isSaving}
-          onPress={() => void submit()}
         />
       </View>
     </Screen>
@@ -383,5 +432,28 @@ export function DebtFormScreen({ mode, debtId, initialCustomerId }: DebtFormScre
 
 const styles = StyleSheet.create({
   page: { gap: 20, paddingBottom: 40 },
-  actions: { gap: 10 },
+  actions: { gap: 12 },
+  saveButton: {
+    minHeight: 56,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    backgroundColor: '#245640',
+    opacity: 1,
+  },
+  saveButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  saveButtonLabel: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
 });

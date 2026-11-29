@@ -6,7 +6,11 @@ import { DebtRepository } from '@/database/repositories/debt.repository';
 import { WorkspaceRepository } from '@/database/repositories/workspace.repository';
 import { CustomerService } from '@/features/customers/services/CustomerService';
 import { DebtService } from '@/features/debts/services/DebtService';
-import { maskCivilDateInput, parseCivilDate } from '@/features/debts/domain/debtUtils';
+import {
+  calculateSuggestedDueDate,
+  maskCivilDateInput,
+  parseCivilDate,
+} from '@/features/debts/domain/debtUtils';
 import { PaymentService } from '@/features/payments/services/PaymentService';
 
 import { createTestDatabase } from '../database/createTestDatabase';
@@ -16,6 +20,15 @@ describe('debt module', () => {
     expect(maskCivilDateInput('26112026')).toBe('26/11/2026');
     expect(parseCivilDate('26/11/2026')).toBe('2026-11-26');
     expect(parseCivilDate('31/02/2026')).toBeNull();
+  });
+
+  it('calculates the suggested due date using one calendar month', () => {
+    expect(calculateSuggestedDueDate('28/11/2026')).toBe('28/12/2026');
+    expect(calculateSuggestedDueDate('31/12/2026')).toBe('31/01/2027');
+    expect(calculateSuggestedDueDate('31/01/2026')).toBe('28/02/2026');
+    expect(calculateSuggestedDueDate('31/01/2028')).toBe('29/02/2028');
+    expect(calculateSuggestedDueDate('31/08/2026')).toBe('30/09/2026');
+    expect(calculateSuggestedDueDate('31/02/2026')).toBeNull();
   });
 
   it('creates and updates atomically with idempotency and audit', async () => {

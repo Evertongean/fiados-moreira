@@ -1,8 +1,9 @@
-import { screen, userEvent, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastProvider } from '@/components/ui';
 import { DebtFormScreen } from '@/features/debts/DebtFormScreen';
+import { calculateSuggestedDueDate } from '@/features/debts/domain/debtUtils';
 import { useNewDebtDraftStore } from '@/stores/newDebtDraftStore';
 
 import { renderWithTheme } from '../render';
@@ -110,5 +111,79 @@ describe('DebtFormScreen creation flow', () => {
       'value',
       'Troca de óleo',
     );
+  });
+
+  it('suggests a due date and preserves manual customization when the service date changes', async () => {
+    const user = userEvent.setup();
+    await renderFlow();
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Selecionar Matheus Moreira' })).toBeOnTheScreen(),
+    );
+    await user.press(screen.getByRole('button', { name: 'Selecionar Matheus Moreira' }));
+
+    const serviceDate = screen.getByLabelText('Data do fiado *');
+    const dueDate = screen.getByLabelText('Data de vencimento (opcional)');
+    expect(dueDate).toHaveProp(
+      'value',
+      calculateSuggestedDueDate(serviceDate.props.value as string),
+    );
+
+    fireEvent.changeText(serviceDate, '31/01/2027');
+    await waitFor(() =>
+      expect(screen.getByLabelText('Data de vencimento (opcional)')).toHaveProp(
+        'value',
+        '28/02/2027',
+      ),
+    );
+
+    fireEvent.changeText(screen.getByLabelText('Data de vencimento (opcional)'), '15/03/2027');
+    await waitFor(() =>
+      expect(screen.getByLabelText('Data de vencimento (opcional)')).toHaveProp(
+        'value',
+        '15/03/2027',
+      ),
+    );
+    fireEvent.changeText(screen.getByLabelText('Data do fiado *'), '01/02/2027');
+    await waitFor(() =>
+      expect(screen.getByLabelText('Data de vencimento (opcional)')).toHaveProp(
+        'value',
+        '15/03/2027',
+      ),
+    );
+
+    fireEvent.changeText(screen.getByLabelText('Data de vencimento (opcional)'), '');
+    await waitFor(() =>
+      expect(screen.getByLabelText('Data de vencimento (opcional)')).toHaveProp('value', ''),
+    );
+    fireEvent.changeText(screen.getByLabelText('Data do fiado *'), '02/02/2027');
+    await waitFor(() =>
+      expect(screen.getByLabelText('Data de vencimento (opcional)')).toHaveProp('value', ''),
+    );
+  });
+
+  it('renders save as a complete green button and cancel as a secondary action', async () => {
+    const user = userEvent.setup();
+    await renderFlow();
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Selecionar Matheus Moreira' })).toBeOnTheScreen(),
+    );
+    await user.press(screen.getByRole('button', { name: 'Selecionar Matheus Moreira' }));
+
+    const saveButton = screen.getByRole('button', { name: 'Salvar fiado' });
+    expect(saveButton).toHaveStyle({
+      backgroundColor: '#245640',
+      borderRadius: 12,
+      minHeight: 56,
+      opacity: 1,
+      width: '100%',
+    });
+    expect(screen.getByText('Salvar fiado')).toHaveStyle({
+      color: '#FFFFFF',
+      fontWeight: '600',
+      textAlign: 'center',
+    });
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeOnTheScreen();
   });
 });
