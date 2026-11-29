@@ -37,8 +37,15 @@ async function createEnvironment(): Promise<DatabaseEnvironment> {
     await configure(sqlite);
     const drizzleDatabase = drizzle(sqlite, { schema });
     try {
+      await sqlite.execAsync('PRAGMA foreign_keys = OFF;');
       await migrate(drizzleDatabase, migrations);
+      await sqlite.execAsync('PRAGMA foreign_keys = ON;');
+      const violations = await sqlite.getAllAsync('PRAGMA foreign_key_check;');
+      if (violations.length) {
+        throw new Error('A migration deixou referências inválidas no banco local.');
+      }
     } catch (error) {
+      await sqlite.execAsync('PRAGMA foreign_keys = ON;').catch(() => undefined);
       throw new AppDatabaseError('MIGRATION_FAILED', 'Não foi possível atualizar o banco local.', {
         cause: error,
       });

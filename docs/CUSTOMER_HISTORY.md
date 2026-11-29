@@ -24,9 +24,9 @@ A consulta combina em uma única operação:
 - tabela `payments` para pagamentos;
 - tabela `payment_reversals` para estornos.
 
-Auditorias `payment_registered` e `payment_reversed` não são adicionadas novamente, evitando eventos duplicados. Metadados ausentes ou inválidos não são reconstruídos. Descrição e veículo exibidos identificam o vínculo atual do fiado; valores anteriores só aparecem quando foram registrados na auditoria.
+Auditorias `payment_registered` e `payment_reversed` não são adicionadas novamente, evitando eventos duplicados. Metadados ausentes ou inválidos não são reconstruídos. A descrição identifica o fiado; valores anteriores só aparecem quando foram registrados na auditoria.
 
-É possível filtrar por últimos 30/90 dias, veículo e tipo de movimentação. A ordenação usa instante, prioridade do tipo e identificador único como desempate. A `FlatList` carrega páginas de 40 eventos e abre os detalhes do fiado ou pagamento correspondente.
+É possível filtrar por últimos 30/90 dias e tipo de movimentação. A ordenação usa instante, prioridade do tipo e identificador único como desempate. A `FlatList` carrega páginas de 40 eventos e abre os detalhes do fiado ou pagamento correspondente.
 
 ## Persistência e limites
 

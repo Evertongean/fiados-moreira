@@ -1,4 +1,4 @@
-import type { PaymentMethod, VehicleType } from '@/database/schema';
+import type { PaymentMethod } from '@/database/schema';
 import type { DebtListFilter } from '@/features/debts/domain/debtTypes';
 
 export type SearchStatusFilter = 'all' | 'active' | 'archived';
@@ -18,16 +18,10 @@ export interface GlobalSearchFilters {
     debt: CustomerDebtFilter;
     sort: CustomerSearchSort;
   };
-  vehicles: {
-    status: SearchStatusFilter;
-    type: VehicleType | 'all';
-    customerId?: string;
-  };
   debts: {
     status: DebtListFilter;
     overdue: DebtOverdueFilter;
     customerId?: string;
-    vehicleId?: string;
     dateField: DebtDateField;
     startDate?: string;
     endDate?: string;
@@ -56,23 +50,10 @@ export interface CustomerSearchResult {
   overdueCents: number;
 }
 
-export interface VehicleSearchResult {
-  id: string;
-  customerId: string;
-  customerName: string;
-  type: VehicleType;
-  brand: string;
-  model: string;
-  plate: string | null;
-  archivedAt: string | null;
-}
-
 export interface DebtSearchResult {
   id: string;
   customerId: string;
   customerName: string;
-  vehicleId: string | null;
-  vehiclePlate: string | null;
   description: string;
   totalCents: number;
   pendingCents: number;
@@ -96,7 +77,6 @@ export interface PaymentSearchResult {
 
 export interface GlobalSearchResults {
   customers: CustomerSearchResult[];
-  vehicles: VehicleSearchResult[];
   debts: DebtSearchResult[];
   payments: PaymentSearchResult[];
   total: number;
@@ -105,12 +85,10 @@ export interface GlobalSearchResults {
 
 export interface GlobalSearchFilterOptions {
   customers: { id: string; name: string }[];
-  vehicles: { id: string; label: string; customerId: string }[];
 }
 
 export const DEFAULT_GLOBAL_SEARCH_FILTERS: GlobalSearchFilters = {
   customers: { status: 'all', debt: 'all', sort: 'name_asc' },
-  vehicles: { status: 'all', type: 'all' },
   debts: {
     status: 'all',
     overdue: 'all',
@@ -126,13 +104,9 @@ export function countActiveSearchFilters(filters: GlobalSearchFilters): number {
     filters.customers.status !== 'all',
     filters.customers.debt !== 'all',
     filters.customers.sort !== 'name_asc',
-    filters.vehicles.status !== 'all',
-    filters.vehicles.type !== 'all',
-    Boolean(filters.vehicles.customerId),
     filters.debts.status !== 'all',
     filters.debts.overdue !== 'all',
     Boolean(filters.debts.customerId),
-    Boolean(filters.debts.vehicleId),
     filters.debts.dateField !== 'created',
     Boolean(filters.debts.startDate),
     Boolean(filters.debts.endDate),

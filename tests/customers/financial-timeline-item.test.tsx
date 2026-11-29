@@ -15,10 +15,6 @@ const event: FinancialHistoryEvent = {
   amountCents: 60_000,
   previousAmountCents: 50_000,
   note: null,
-  vehicleId: 'vehicle-1',
-  vehicleBrand: 'Fiat',
-  vehicleModel: 'Uno',
-  vehiclePlate: 'ABC1234',
   status: 'updated',
 };
 
@@ -32,7 +28,6 @@ describe('FinancialTimelineItem', () => {
 
     expect(screen.getByText('Alteração do fiado')).toBeOnTheScreen();
     expect(screen.getByText('R$ 500,00 → R$ 600,00')).toBeOnTheScreen();
-    expect(screen.getByText('Fiat Uno · ABC-1234')).toBeOnTheScreen();
     await user.press(screen.getByRole('button', { name: 'Abrir detalhes de alteração do fiado' }));
     expect(onPress).toHaveBeenCalledTimes(1);
   });

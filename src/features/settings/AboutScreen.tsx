@@ -21,7 +21,7 @@ export function AboutScreen() {
         <View style={styles.copy}>
           <AppText variant="h4">Controle de fiados para oficina mecânica</AppText>
           <AppText color="textSecondary" variant="bodySmall">
-            Organize clientes, veículos, dívidas e pagamentos com uma experiência mobile simples e
+            Organize clientes, fiados, cobranças e pagamentos com uma experiência mobile simples e
             preparada para funcionar offline.
           </AppText>
           <AppText color="textMuted" variant="caption">

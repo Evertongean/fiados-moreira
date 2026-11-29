@@ -321,7 +321,7 @@ export default function DesignSystemGallery() {
               <DebtStatusBadge status="paid" />
             </View>
             <CustomerListItem
-              detail="Veículo de demonstração · ABC-1D23"
+              detail="Serviço demonstrativo em aberto"
               name="Cliente de Demonstração"
               onPress={() => undefined}
               pendingCents={189990}

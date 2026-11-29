@@ -2,13 +2,12 @@ import { StyleSheet, View } from 'react-native';
 
 import { SectionHeader } from '@/components/navigation';
 import { Button, Card, CurrencyInput, Input } from '@/components/ui';
-import { paymentMethods, vehicleTypes } from '@/database/schema';
+import { paymentMethods } from '@/database/schema';
 import type {
   GlobalSearchFilterOptions,
   GlobalSearchFilters,
 } from '@/features/search/domain/searchTypes';
 import { PAYMENT_METHOD_LABELS } from '@/features/payments/domain/paymentUtils';
-import { VEHICLE_TYPE_LABELS } from '@/features/vehicles/domain/vehicleUtils';
 import { useTheme } from '@/hooks/useTheme';
 
 interface GlobalSearchFiltersPanelProps {
@@ -27,14 +26,6 @@ export function GlobalSearchFiltersPanel({
   const customerChoices = [
     { value: undefined, label: 'Todos' },
     ...options.customers.map(({ id, name }) => ({ value: id, label: name })),
-  ];
-  const vehicleChoices = [
-    { value: undefined, label: 'Todos' },
-    ...options.vehicles
-      .filter(
-        ({ customerId }) => !filters.debts.customerId || customerId === filters.debts.customerId,
-      )
-      .map(({ id, label }) => ({ value: id, label })),
   ];
 
   return (
@@ -83,36 +74,6 @@ export function GlobalSearchFiltersPanel({
         />
       </FilterSection>
 
-      <FilterSection title="Veículos">
-        <ChoiceRow
-          label="Cadastro"
-          onChange={(status) => onChange({ ...filters, vehicles: { ...filters.vehicles, status } })}
-          options={[
-            { value: 'all', label: 'Todos' },
-            { value: 'active', label: 'Ativos' },
-            { value: 'archived', label: 'Arquivados' },
-          ]}
-          value={filters.vehicles.status}
-        />
-        <ChoiceRow
-          label="Tipo"
-          onChange={(type) => onChange({ ...filters, vehicles: { ...filters.vehicles, type } })}
-          options={[
-            { value: 'all', label: 'Todos' },
-            ...vehicleTypes.map((value) => ({ value, label: VEHICLE_TYPE_LABELS[value] })),
-          ]}
-          value={filters.vehicles.type}
-        />
-        <ChoiceRow
-          label="Cliente"
-          onChange={(customerId) =>
-            onChange({ ...filters, vehicles: { ...filters.vehicles, customerId } })
-          }
-          options={customerChoices}
-          value={filters.vehicles.customerId}
-        />
-      </FilterSection>
-
       <FilterSection title="Fiados">
         <ChoiceRow
           label="Situação financeira"
@@ -140,19 +101,10 @@ export function GlobalSearchFiltersPanel({
         <ChoiceRow
           label="Cliente"
           onChange={(customerId) =>
-            onChange({
-              ...filters,
-              debts: { ...filters.debts, customerId, vehicleId: undefined },
-            })
+            onChange({ ...filters, debts: { ...filters.debts, customerId } })
           }
           options={customerChoices}
           value={filters.debts.customerId}
-        />
-        <ChoiceRow
-          label="Veículo"
-          onChange={(vehicleId) => onChange({ ...filters, debts: { ...filters.debts, vehicleId } })}
-          options={vehicleChoices}
-          value={filters.debts.vehicleId}
         />
         <ChoiceRow
           label="Período por"

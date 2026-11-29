@@ -9,12 +9,10 @@ import { payments } from './payments';
 import { reminders } from './reminders';
 import { settings } from './settings';
 import { syncQueue } from './sync-queue';
-import { vehicles } from './vehicles';
 import { workspaces } from './workspaces';
 
 export const workspaceRelations = relations(workspaces, ({ many }) => ({
   customers: many(customers),
-  vehicles: many(vehicles),
   debts: many(debts),
   payments: many(payments),
   paymentReversals: many(paymentReversals),
@@ -27,21 +25,13 @@ export const workspaceRelations = relations(workspaces, ({ many }) => ({
 
 export const customerRelations = relations(customers, ({ one, many }) => ({
   workspace: one(workspaces, { fields: [customers.workspaceId], references: [workspaces.id] }),
-  vehicles: many(vehicles),
   debts: many(debts),
   collectionAttempts: many(collectionAttempts),
-}));
-
-export const vehicleRelations = relations(vehicles, ({ one, many }) => ({
-  workspace: one(workspaces, { fields: [vehicles.workspaceId], references: [workspaces.id] }),
-  customer: one(customers, { fields: [vehicles.customerId], references: [customers.id] }),
-  debts: many(debts),
 }));
 
 export const debtRelations = relations(debts, ({ one, many }) => ({
   workspace: one(workspaces, { fields: [debts.workspaceId], references: [workspaces.id] }),
   customer: one(customers, { fields: [debts.customerId], references: [customers.id] }),
-  vehicle: one(vehicles, { fields: [debts.vehicleId], references: [vehicles.id] }),
   payments: many(payments),
   reminders: many(reminders),
   collectionAttempts: many(collectionAttempts),

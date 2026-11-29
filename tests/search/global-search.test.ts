@@ -10,7 +10,6 @@ import {
   DEFAULT_GLOBAL_SEARCH_FILTERS,
   type GlobalSearchFilters,
 } from '@/features/search/domain/searchTypes';
-import { VehicleService } from '@/features/vehicles/services/VehicleService';
 
 import { createTestDatabase } from '../database/createTestDatabase';
 
@@ -18,7 +17,7 @@ const REFERENCE_DATE = new Date('2026-11-26T12:00:00.000Z');
 const TIMEZONE = 'America/Fortaleza';
 
 describe('global search repository', () => {
-  it('normalizes accents, case, phone numbers and plates in each category', async () => {
+  it('normalizes accents, case and phone numbers in each category', async () => {
     const fixture = await createFixture();
     const repository = new GlobalSearchRepository(fixture.database);
 
@@ -42,16 +41,6 @@ describe('global search repository', () => {
     );
     expect(phone.customers.map(({ id }) => id)).toEqual([fixture.customerId]);
 
-    const plate = await repository.search(
-      fixture.workspaceId,
-      'abc-1d23',
-      defaults(),
-      TIMEZONE,
-      REFERENCE_DATE,
-    );
-    expect(plate.vehicles.map(({ id }) => id)).toEqual([fixture.vehicleId]);
-    expect(plate.debts.map(({ id }) => id)).toContain(fixture.debtId);
-
     const method = await repository.search(
       fixture.workspaceId,
       'PIX',
@@ -69,12 +58,9 @@ describe('global search repository', () => {
     const filters = defaults();
     filters.customers.debt = 'overdue';
     filters.customers.sort = 'balance_desc';
-    filters.vehicles.type = 'car';
-    filters.vehicles.customerId = fixture.customerId;
     filters.debts.status = 'open';
     filters.debts.overdue = 'overdue';
     filters.debts.customerId = fixture.customerId;
-    filters.debts.vehicleId = fixture.vehicleId;
     filters.debts.dateField = 'due';
     filters.debts.startDate = '2026-11-01';
     filters.debts.endDate = '2026-11-25';
@@ -96,7 +82,6 @@ describe('global search repository', () => {
       REFERENCE_DATE,
     );
     expect(result.customers.map(({ id }) => id)).toEqual([fixture.customerId]);
-    expect(result.vehicles.map(({ id }) => id)).toEqual([fixture.vehicleId]);
     expect(result.debts.map(({ id }) => id)).toEqual([fixture.debtId]);
     expect(result.payments).toEqual([
       expect.objectContaining({ id: fixture.paymentId, isReversed: true }),
@@ -126,7 +111,6 @@ describe('global search repository', () => {
       REFERENCE_DATE,
     );
     expect(everything.customers.some(({ name }) => name === 'Cliente externo')).toBe(false);
-    expect(everything.vehicles.some(({ brand }) => brand === 'Externo')).toBe(false);
     expect(everything.debts.some(({ description }) => description === 'Serviço externo')).toBe(
       false,
     );
@@ -140,7 +124,6 @@ describe('global search repository', () => {
 function defaults(): GlobalSearchFilters {
   return {
     customers: { ...DEFAULT_GLOBAL_SEARCH_FILTERS.customers },
-    vehicles: { ...DEFAULT_GLOBAL_SEARCH_FILTERS.vehicles },
     debts: { ...DEFAULT_GLOBAL_SEARCH_FILTERS.debts },
     payments: { ...DEFAULT_GLOBAL_SEARCH_FILTERS.payments },
   };
@@ -157,16 +140,8 @@ async function createFixture() {
   });
   const archivedCustomer = await customers.create(workspace.id, { name: 'Cliente Arquivado' });
   await customers.archive(workspace.id, archivedCustomer.id);
-  const vehicle = await new VehicleService(database).create(workspace.id, {
-    customerId: customer.id,
-    type: 'car',
-    brand: 'Chevrolet',
-    model: 'Ônix',
-    plate: 'ABC1D23',
-  });
   const debt = await new DebtService(database).create(workspace.id, {
     customerId: customer.id,
-    vehicleId: vehicle.id,
     description: 'Troca de óleo',
     totalCents: 10_000,
     serviceDate: '2026-11-10',
@@ -194,16 +169,8 @@ async function createFixture() {
     'BRL',
   ]);
   const externalCustomer = await customers.create(otherWorkspaceId, { name: 'Cliente externo' });
-  const externalVehicle = await new VehicleService(database).create(otherWorkspaceId, {
-    customerId: externalCustomer.id,
-    type: 'car',
-    brand: 'Externo',
-    model: 'Modelo',
-    plate: 'ZZZ9Z99',
-  });
   const externalDebt = await new DebtService(database).create(otherWorkspaceId, {
     customerId: externalCustomer.id,
-    vehicleId: externalVehicle.id,
     description: 'Serviço externo',
     totalCents: 99_000,
     serviceDate: '2026-11-10',
@@ -221,7 +188,6 @@ async function createFixture() {
     workspaceId: workspace.id,
     customerId: customer.id,
     archivedCustomerId: archivedCustomer.id,
-    vehicleId: vehicle.id,
     debtId: debt.id,
     paymentId: payment.id,
   };

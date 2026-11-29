@@ -1,21 +1,15 @@
 # Regras de negócio
 
-## Clientes e veículos
+## Clientes
 
-1. Um cliente pertence ao usuário/oficina e pode possuir vários veículos e fiados.
-2. Um veículo pertence a exatamente um cliente, mas um fiado pode existir sem veículo associado.
-3. Clientes com qualquer histórico financeiro não podem ser excluídos fisicamente; devem ser inativados.
-4. Inativação não altera dívidas, pagamentos nem relatórios históricos.
-5. Dados usados em busca, como telefone e placa, devem ser normalizados sem destruir o valor apresentado ao usuário.
-6. Nome e telefone não são únicos; semelhanças geram aviso e nunca fusão ou bloqueio automático.
-7. Cliente arquivado permanece no histórico e não pode receber novos fiados até ser restaurado.
-8. Cliente com saldo líquido positivo não pode ser arquivado; a verificação e a alteração devem ocorrer na mesma transação.
-9. Cadastro, edição, arquivamento e restauração de cliente geram auditoria atômica e minimizada.
-10. Veículo novo exige cliente ativo do mesmo workspace; o proprietário é preservado durante edições.
-11. Placas opcionais aceitam padrão brasileiro antigo ou Mercosul e são normalizadas em maiúsculas sem pontuação.
-12. Placa duplicada gera aviso, nunca fusão, sobrescrita ou bloqueio automático.
-13. Arquivar veículo preserva seus fiados e eventos; veículo arquivado não pode ser associado a novo fiado.
-14. Cadastro, edição, arquivamento e restauração de veículo geram auditoria atômica e minimizada.
+1. Um cliente pertence ao usuário/oficina e pode possuir vários fiados.
+2. Clientes com qualquer histórico financeiro não podem ser excluídos fisicamente; devem ser inativados.
+3. Inativação não altera dívidas, pagamentos nem relatórios históricos.
+4. Dados usados em busca, como telefone, devem ser normalizados sem destruir o valor apresentado ao usuário.
+5. Nome e telefone não são únicos; semelhanças geram aviso e nunca fusão ou bloqueio automático.
+6. Cliente arquivado permanece no histórico e não pode receber novos fiados até ser restaurado.
+7. Cliente com saldo líquido positivo não pode ser arquivado; a verificação e a alteração devem ocorrer na mesma transação.
+8. Cadastro, edição, arquivamento e restauração de cliente geram auditoria atômica e minimizada.
 
 ## Valores monetários
 

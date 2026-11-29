@@ -6,7 +6,7 @@ import { NodeSqlExecutor } from './NodeSqlExecutor';
 
 export async function createTestDatabase(path = ':memory:'): Promise<NodeSqlExecutor> {
   const sqlite = new DatabaseSync(path);
-  sqlite.exec('PRAGMA foreign_keys = ON;');
+  sqlite.exec('PRAGMA foreign_keys = OFF;');
   sqlite.exec(`create table if not exists __drizzle_migrations (
     id integer primary key autoincrement, hash text not null, created_at numeric
   )`);
@@ -32,8 +32,11 @@ export async function createTestDatabase(path = ':memory:'): Promise<NodeSqlExec
       }
     }
     sqlite.exec('COMMIT');
+    sqlite.exec('PRAGMA foreign_keys = ON;');
+    const violations = sqlite.prepare('PRAGMA foreign_key_check').all();
+    if (violations.length) throw new Error('Migration produced foreign key violations.');
   } catch (error) {
-    sqlite.exec('ROLLBACK');
+    if (sqlite.isTransaction) sqlite.exec('ROLLBACK');
     sqlite.close();
     throw error;
   }

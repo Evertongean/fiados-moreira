@@ -8,5 +8,4 @@ export * from './relations';
 export * from './reminders';
 export * from './settings';
 export * from './sync-queue';
-export * from './vehicles';
 export * from './workspaces';

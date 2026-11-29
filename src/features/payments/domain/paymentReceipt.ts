@@ -1,6 +1,5 @@
 import type { PaymentReceiptDetails } from '@/features/payments/domain/paymentTypes';
 import { PAYMENT_METHOD_LABELS } from '@/features/payments/domain/paymentUtils';
-import { formatVehicleLabel } from '@/features/debts/domain/debtUtils';
 import { formatBRLCents } from '@/utils/currency';
 
 export function getPaymentReceiptId(paymentId: string): string {
@@ -21,11 +20,6 @@ export function buildPaymentReceiptHtml(
   timezone: string,
   issuedAt = new Date(),
 ): string {
-  const vehicle = formatVehicleLabel({
-    brand: receipt.vehicleBrand,
-    model: receipt.vehicleModel,
-    plate: receipt.vehiclePlate,
-  });
   const isReversed = receipt.reversalId !== null;
   const historicalAvailable =
     receipt.debtTotalAtPaymentCents !== null &&
@@ -33,7 +27,6 @@ export function buildPaymentReceiptHtml(
     receipt.remainingAtPaymentCents !== null;
   const rows: [string, string][] = [
     ['Cliente', receipt.customerName],
-    ...(vehicle ? ([['Veículo', vehicle]] as [string, string][]) : []),
     ['Serviço', receipt.debtDescription],
     [
       'Valor original do fiado',

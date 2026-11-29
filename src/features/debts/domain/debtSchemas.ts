@@ -28,7 +28,6 @@ const positiveCents = z.number().int().positive().max(MAX_CURRENCY_CENTS);
 
 export const createDebtSchema = z.object({
   customerId: z.uuid(),
-  vehicleId: z.uuid().nullable().optional(),
   description: z.string().trim().min(1).max(500),
   totalCents: positiveCents,
   serviceDate: date,
@@ -37,7 +36,6 @@ export const createDebtSchema = z.object({
 });
 
 export const updateDebtSchema = z.object({
-  vehicleId: z.uuid().nullable().optional(),
   description: z.string().trim().min(1).max(500).optional(),
   totalCents: positiveCents.optional(),
   serviceDate: date.optional(),
@@ -68,7 +66,6 @@ export const debtCustomerFormSchema = customerFormSchema.pick({
 export const debtFormSchema = z.object({
   customerId: z.union([z.literal(''), z.string().uuid('Selecione um cliente válido.')]),
   customer: debtCustomerFormSchema,
-  vehicleId: z.union([z.literal(''), z.string().uuid('Selecione um veículo válido.')]),
   description: z.string().trim().min(1, 'Informe o serviço ou produto.').max(500),
   totalCents: z
     .number()

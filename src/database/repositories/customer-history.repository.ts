@@ -14,10 +14,6 @@ interface FinancialHistoryRow {
   debtId: string;
   paymentId: string | null;
   debtDescription: string;
-  vehicleId: string | null;
-  vehicleBrand: string | null;
-  vehicleModel: string | null;
-  vehiclePlate: string | null;
   amountCents: number | null;
   metadataJson: string | null;
   note: string | null;
@@ -49,8 +45,7 @@ const HISTORY_UNION = `
       else 'debt_canceled'
     end as type,
     a.created_at as occurredAt, d.id as debtId, null as paymentId,
-    d.description as debtDescription, d.vehicle_id as vehicleId,
-    v.brand as vehicleBrand, v.model as vehicleModel, v.plate as vehiclePlate,
+    d.description as debtDescription,
     null as amountCents, a.metadata_json as metadataJson, null as note,
     case a.action
       when 'create' then 'recorded'
@@ -60,37 +55,32 @@ const HISTORY_UNION = `
   from debts d
   inner join audit_logs a
     on a.workspace_id = d.workspace_id and a.entity_type = 'debt' and a.entity_id = d.id
-  left join vehicles v on v.workspace_id = d.workspace_id and v.id = d.vehicle_id
   where d.workspace_id = ? and d.customer_id = ? and a.action in ('create','update','cancel')
 
   union all
 
   select 'payment:' || p.id as eventId, 'payment_registered' as type,
     p.paid_at as occurredAt, d.id as debtId, p.id as paymentId,
-    d.description as debtDescription, d.vehicle_id as vehicleId,
-    v.brand as vehicleBrand, v.model as vehicleModel, v.plate as vehiclePlate,
+    d.description as debtDescription,
     p.amount_cents as amountCents, null as metadataJson, p.notes as note,
     case when r.id is null then 'valid' else 'reversed' end as status
   from debts d
   inner join payments p on p.workspace_id = d.workspace_id and p.debt_id = d.id
   left join payment_reversals r
     on r.workspace_id = p.workspace_id and r.payment_id = p.id
-  left join vehicles v on v.workspace_id = d.workspace_id and v.id = d.vehicle_id
   where d.workspace_id = ? and d.customer_id = ?
 
   union all
 
   select 'reversal:' || r.id as eventId, 'payment_reversed' as type,
     r.reversed_at as occurredAt, d.id as debtId, p.id as paymentId,
-    d.description as debtDescription, d.vehicle_id as vehicleId,
-    v.brand as vehicleBrand, v.model as vehicleModel, v.plate as vehiclePlate,
+    d.description as debtDescription,
     p.amount_cents as amountCents, null as metadataJson, r.reason as note,
     'reversed' as status
   from debts d
   inner join payments p on p.workspace_id = d.workspace_id and p.debt_id = d.id
   inner join payment_reversals r
     on r.workspace_id = p.workspace_id and r.payment_id = p.id
-  left join vehicles v on v.workspace_id = d.workspace_id and v.id = d.vehicle_id
   where d.workspace_id = ? and d.customer_id = ?`;
 
 export class CustomerHistoryRepository {
@@ -163,10 +153,6 @@ export class CustomerHistoryRepository {
       conditions.push('julianday(history.occurredAt) < julianday(?)');
       params.push(options.endAt);
     }
-    if (options.vehicleId) {
-      conditions.push('history.vehicleId = ?');
-      params.push(options.vehicleId);
-    }
     const movement = options.movement ?? 'all';
     if (movement !== 'all') {
       const types = MOVEMENT_TYPES[movement];
@@ -215,10 +201,6 @@ export class CustomerHistoryRepository {
         row.type === 'debt_canceled' && typeof metadata.reason === 'string'
           ? metadata.reason
           : row.note,
-      vehicleId: row.vehicleId,
-      vehicleBrand: row.vehicleBrand,
-      vehicleModel: row.vehicleModel,
-      vehiclePlate: row.vehiclePlate,
       status: row.status,
     };
   }

@@ -1,8 +1,7 @@
-import type { CustomerRow, VehicleRow } from '@/database/schema';
+import type { CustomerRow } from '@/database/schema';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import {
   Archive,
-  Car,
   History,
   MessageCircle,
   Pencil,
@@ -27,7 +26,6 @@ import {
   EmptyState,
   LoadingState,
   Screen,
-  SearchInput,
   useToast,
 } from '@/components/ui';
 import { CustomerFinancialSummary } from '@/features/customers/components/CustomerFinancialSummary';
@@ -37,8 +35,6 @@ import type { CollectionAttempt } from '@/features/collections/domain/collection
 import { DebtListItem } from '@/features/debts/components/DebtListItem';
 import type { DebtOverview } from '@/features/debts/domain/debtTypes';
 import { formatPaymentInstant } from '@/features/payments/domain/paymentUtils';
-import { VehicleListItem } from '@/features/vehicles/components/VehicleListItem';
-import { vehicleMatchesQuery } from '@/features/vehicles/domain/vehicleUtils';
 import { useDatabase } from '@/hooks/useDatabase';
 import { useTheme } from '@/hooks/useTheme';
 import { getCivilDate } from '@/utils/date';
@@ -91,10 +87,8 @@ function CustomerDetailsContent({ customerId }: { customerId: string }) {
   const { workspace, repositories, services } = useDatabase();
   const [customer, setCustomer] = useState<CustomerRow | null>(null);
   const [summary, setSummary] = useState<CustomerHistorySummary | null>(null);
-  const [vehicles, setVehicles] = useState<VehicleRow[]>([]);
   const [debts, setDebts] = useState<DebtOverview[]>([]);
   const [collectionAttempts, setCollectionAttempts] = useState<CollectionAttempt[]>([]);
-  const [vehicleSearch, setVehicleSearch] = useState('');
   const [status, setStatus] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
   const [confirmVisible, setConfirmVisible] = useState(false);
   const [paymentSelectionOpen, setPaymentSelectionOpen] = useState(false);
@@ -111,13 +105,12 @@ function CustomerDetailsContent({ customerId }: { customerId: string }) {
         setStatus('missing');
         return;
       }
-      const [financial, customerVehicles, customerDebts, attempts] = await Promise.all([
+      const [financial, customerDebts, attempts] = await Promise.all([
         repositories.customerHistory.getSummary(
           workspace.id,
           customerId,
           getCivilDate(new Date(), workspace.timezone),
         ),
-        repositories.vehicles.listByCustomer(workspace.id, customerId, { status: 'all' }),
         repositories.debts.listOverview(workspace.id, {
           customerId,
           timezone: workspace.timezone,
@@ -127,7 +120,6 @@ function CustomerDetailsContent({ customerId }: { customerId: string }) {
       if (requestVersion.current !== version) return;
       setCustomer(record);
       setSummary(financial);
-      setVehicles(customerVehicles);
       setDebts(customerDebts);
       setCollectionAttempts(attempts);
       setStatus('ready');
@@ -140,7 +132,6 @@ function CustomerDetailsContent({ customerId }: { customerId: string }) {
     repositories.customerHistory,
     repositories.collections,
     repositories.debts,
-    repositories.vehicles,
     workspace.id,
     workspace.timezone,
   ]);
@@ -188,9 +179,6 @@ function CustomerDetailsContent({ customerId }: { customerId: string }) {
   }
 
   const isArchived = Boolean(customer.archivedAt);
-  const visibleVehicles = vehicleSearch.trim()
-    ? vehicles.filter((vehicle) => vehicleMatchesQuery(vehicle, vehicleSearch))
-    : vehicles;
   const payableDebts = debts.filter(
     (debt) => debt.status.financialStatus !== 'canceled' && debt.summary.pendingCents > 0,
   );
@@ -308,16 +296,6 @@ function CustomerDetailsContent({ customerId }: { customerId: string }) {
             onPress={() =>
               router.push({ pathname: '/debts/new', params: { customerId: customer.id } })
             }
-          />
-          <Button
-            fullWidth
-            label={isArchived ? 'Adicionar veículo — restaure o cliente' : 'Adicionar veículo'}
-            onPress={() =>
-              router.push({ pathname: '/vehicles/new', params: { customerId: customer.id } })
-            }
-            disabled={isArchived}
-            icon={Car}
-            variant="secondary"
           />
           <Button
             disabled={!payableDebts.length}
@@ -457,70 +435,6 @@ function CustomerDetailsContent({ customerId }: { customerId: string }) {
         )}
       </View>
 
-      <View style={styles.section}>
-        <SectionHeader
-          action={
-            <Button
-              disabled={isArchived}
-              label="Adicionar"
-              onPress={() =>
-                router.push({ pathname: '/vehicles/new', params: { customerId: customer.id } })
-              }
-              size="sm"
-              variant="outline"
-            />
-          }
-          description={`${vehicles.length} ${vehicles.length === 1 ? 'veículo vinculado' : 'veículos vinculados'}`}
-          title="Veículos"
-        />
-        {vehicles.length ? (
-          <SearchInput
-            onChangeText={setVehicleSearch}
-            placeholder="Buscar placa, marca ou modelo..."
-            value={vehicleSearch}
-          />
-        ) : null}
-        {visibleVehicles.length ? (
-          <View style={styles.vehicleList}>
-            {visibleVehicles.map((vehicle) => (
-              <VehicleListItem
-                key={vehicle.id}
-                onPress={() =>
-                  router.push({ pathname: '/vehicles/[id]', params: { id: vehicle.id } })
-                }
-                vehicle={vehicle}
-              />
-            ))}
-          </View>
-        ) : (
-          <EmptyState
-            action={
-              vehicleSearch.trim()
-                ? { label: 'Limpar pesquisa', onPress: () => setVehicleSearch('') }
-                : isArchived
-                  ? undefined
-                  : {
-                      label: 'Adicionar veículo',
-                      onPress: () =>
-                        router.push({
-                          pathname: '/vehicles/new',
-                          params: { customerId: customer.id },
-                        }),
-                    }
-            }
-            description={
-              vehicleSearch.trim()
-                ? 'Tente pesquisar outra placa, marca ou modelo.'
-                : isArchived
-                  ? 'Restaure o cliente para cadastrar um veículo.'
-                  : 'Cadastre o primeiro veículo deste cliente.'
-            }
-            icon={Car}
-            title={vehicleSearch.trim() ? 'Nenhum veículo encontrado' : 'Nenhum veículo cadastrado'}
-          />
-        )}
-      </View>
-
       {isArchived ? (
         <Alert
           description="Restaure o cadastro para permitir novos fiados quando o módulo financeiro estiver disponível."
@@ -563,7 +477,6 @@ const styles = StyleSheet.create({
   infoRow: { gap: 2 },
   actions: { gap: 10 },
   paymentSelection: { gap: 10 },
-  vehicleList: { gap: 10 },
   debtList: { gap: 10 },
   collectionHistory: { gap: 12 },
   collectionAttempt: { flexDirection: 'row', alignItems: 'center', gap: 10 },

@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -70,6 +71,61 @@ describe('SQLite migrations and initialization', () => {
     const reopened = await createTestDatabase(path);
     expect((await new WorkspaceRepository(reopened).getLocal())?.id).toBe(workspace.id);
     reopened.close();
+    rmSync(directory, { recursive: true, force: true });
+  });
+
+  it('removes the debt vehicle link while preserving legacy and financial data', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'fiados-moreira-upgrade-'));
+    const path = join(directory, 'legacy.sqlite');
+    const legacy = new DatabaseSync(path);
+    legacy.exec('PRAGMA foreign_keys = ON;');
+    legacy.exec(`create table __drizzle_migrations (
+      id integer primary key autoincrement, hash text not null, created_at numeric
+    )`);
+    const journal = JSON.parse(
+      readFileSync(join(process.cwd(), 'drizzle/meta/_journal.json'), 'utf8'),
+    ) as { entries: Array<{ tag: string; when: number }> };
+    for (const entry of journal.entries.slice(0, 3)) {
+      const sql = readFileSync(join(process.cwd(), 'drizzle', `${entry.tag}.sql`), 'utf8');
+      for (const statement of sql.split('--> statement-breakpoint')) {
+        if (statement.trim()) legacy.exec(statement);
+      }
+      legacy
+        .prepare('insert into __drizzle_migrations (hash, created_at) values (?, ?)')
+        .run('', entry.when);
+    }
+    legacy.exec(`
+      insert into workspaces (id, name, timezone, currency)
+        values ('workspace-legacy', 'Oficina legada', 'America/Fortaleza', 'BRL');
+      insert into customers (id, workspace_id, name)
+        values ('customer-legacy', 'workspace-legacy', 'Cliente legado');
+      insert into vehicles (id, workspace_id, customer_id, type, brand, model)
+        values ('vehicle-legacy', 'workspace-legacy', 'customer-legacy', 'car', 'Fiat', 'Uno');
+      insert into debts
+        (id, workspace_id, customer_id, vehicle_id, description, total_cents, service_date)
+        values
+        ('debt-legacy', 'workspace-legacy', 'customer-legacy', 'vehicle-legacy',
+         'Serviço legado', 10000, '2026-11-20');
+      insert into payments
+        (id, workspace_id, debt_id, operation_id, amount_cents, payment_method, paid_at)
+        values
+        ('payment-legacy', 'workspace-legacy', 'debt-legacy', 'operation-legacy',
+         2500, 'cash', '2026-11-21T12:00:00.000Z');
+    `);
+    legacy.close();
+
+    const upgraded = await createTestDatabase(path);
+    const debtColumns = await upgraded.all<{ name: string }>('PRAGMA table_info(debts)');
+    expect(debtColumns.map(({ name }) => name)).not.toContain('vehicle_id');
+    expect(
+      await upgraded.get('select id from vehicles where id = ?', ['vehicle-legacy']),
+    ).not.toBeNull();
+    expect(await upgraded.get('select id from debts where id = ?', ['debt-legacy'])).not.toBeNull();
+    expect(
+      await upgraded.get('select id from payments where id = ?', ['payment-legacy']),
+    ).not.toBeNull();
+    expect(await upgraded.all('PRAGMA foreign_key_check')).toHaveLength(0);
+    upgraded.close();
     rmSync(directory, { recursive: true, force: true });
   });
 

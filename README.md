@@ -6,7 +6,7 @@ Aplicativo mobile para organizar os fiados de uma oficina mecânica, com foco em
 
 ## Problema
 
-O controle informal de serviços e peças vendidos a prazo dificulta saber quem deve, quanto ainda falta pagar e quais cobranças estão vencidas. O Fiados Moreira concentrará clientes, veículos, fiados e pagamentos em um histórico confiável, sem depender de conexão constante com a internet.
+O controle informal de serviços e peças vendidos a prazo dificulta saber quem deve, quanto ainda falta pagar e quais cobranças estão vencidas. O Fiados Moreira concentrará clientes, fiados, pagamentos e cobranças em um histórico confiável, sem depender de conexão constante com a internet.
 
 ## Objetivos
 
@@ -18,7 +18,7 @@ O controle informal de serviços e peças vendidos a prazo dificulta saber quem 
 
 ## Escopo planejado
 
-Cadastro de clientes e veículos; fiados com serviços e peças; pagamentos parciais e totais; saldo automático; histórico financeiro; vencimentos e lembretes; cobrança pelo WhatsApp; dashboard e relatórios; comprovantes; autenticação e biometria; backup, restauração e sincronização; tema claro/escuro e configurações.
+Cadastro de clientes; fiados com serviços e peças; pagamentos parciais e totais; saldo automático; histórico financeiro; vencimentos e lembretes; cobrança pelo WhatsApp; dashboard e relatórios; comprovantes; autenticação e biometria; backup, restauração e sincronização; tema claro/escuro e configurações.
 
 Nesta etapa, **a fundação técnica, o Design System, a navegação, a infraestrutura local SQLite/Drizzle, os módulos funcionais até comprovantes e a infraestrutura inicial Supabase/PostgreSQL foram implementados**. SQLite permanece como fonte operacional offline; não há autenticação nem sincronização automática nesta etapa.
 
@@ -139,7 +139,6 @@ Copie `.env.example` para `.env` e configure a URL pública e a publishable key 
 - [Arquitetura](docs/ARCHITECTURE.md)
 - [Banco de dados](docs/DATABASE.md)
 - [Módulo de clientes](docs/CUSTOMERS.md)
-- [Módulo de veículos](docs/VEHICLES.md)
 - [Módulo de fiados](docs/DEBTS.md)
 - [Módulo de pagamentos](docs/PAYMENTS.md)
 - [Histórico financeiro do cliente](docs/CUSTOMER_HISTORY.md)

@@ -17,7 +17,6 @@ import { PaymentReceiptService } from '@/features/payments/services/PaymentRecei
 import { PaymentService } from '@/features/payments/services/PaymentService';
 import { ReminderService } from '@/features/notifications/services/ReminderService';
 import { ReportExportService } from '@/features/reports/services/ReportExportService';
-import { VehicleService } from '@/features/vehicles/services/VehicleService';
 import { ExpoNotificationGateway } from '@/services/notifications/ExpoNotificationGateway';
 import { ExpoPaymentReceiptPdfGateway } from '@/services/receipts/ExpoPaymentReceiptPdfGateway';
 import { ExpoReportFileGateway } from '@/services/reports/ExpoReportFileGateway';
@@ -41,7 +40,6 @@ import { PaymentRepository } from './repositories/payment.repository';
 import { ReminderRepository } from './repositories/reminder.repository';
 import { ReportRepository } from './repositories/report.repository';
 import { SettingsRepository } from './repositories/settings.repository';
-import { VehicleRepository } from './repositories/vehicle.repository';
 import { WorkspaceRepository } from './repositories/workspace.repository';
 
 export type DatabaseStatus = 'initializing' | 'ready' | 'error';
@@ -54,7 +52,6 @@ export interface DatabaseContextValue extends DatabaseEnvironment {
     customerHistory: CustomerHistoryRepository;
     dashboard: DashboardRepository;
     globalSearch: GlobalSearchRepository;
-    vehicles: VehicleRepository;
     debts: DebtRepository;
     payments: PaymentRepository;
     reversals: PaymentReversalRepository;
@@ -66,7 +63,6 @@ export interface DatabaseContextValue extends DatabaseEnvironment {
   };
   services: {
     customers: CustomerService;
-    vehicles: VehicleService;
     debts: DebtService;
     payments: PaymentService;
     reversals: PaymentReversalService;
@@ -123,7 +119,6 @@ export function DatabaseProvider({ children }: PropsWithChildren) {
         customerHistory: new CustomerHistoryRepository(executor),
         dashboard: new DashboardRepository(executor),
         globalSearch: new GlobalSearchRepository(executor),
-        vehicles: new VehicleRepository(executor),
         debts: new DebtRepository(executor),
         payments: new PaymentRepository(executor),
         reversals: new PaymentReversalRepository(executor),
@@ -135,7 +130,6 @@ export function DatabaseProvider({ children }: PropsWithChildren) {
       },
       services: {
         customers: new CustomerService(executor),
-        vehicles: new VehicleService(executor),
         debts: new DebtService(executor, reconcileFinancialChange),
         payments: new PaymentService(executor, reconcileFinancialChange),
         reversals: new PaymentReversalService(executor, reconcileFinancialChange),

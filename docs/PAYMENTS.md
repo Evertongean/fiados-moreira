@@ -2,7 +2,7 @@
 
 ## Estado da implementação
 
-O Prompt 08 implementou o fluxo offline de pagamentos sobre o SQLite existente. É possível registrar valores parciais ou totais, quitar fiados, consultar detalhes e histórico e realizar um único estorno integral por pagamento. O Prompt 15 acrescentou pré-visualização, geração e compartilhamento de comprovantes PDF para pagamentos persistidos. Saldos e situações de fiados, clientes e veículos são recalculados a partir dos registros confirmados.
+O Prompt 08 implementou o fluxo offline de pagamentos sobre o SQLite existente. É possível registrar valores parciais ou totais, quitar fiados, consultar detalhes e histórico e realizar um único estorno integral por pagamento. O Prompt 15 acrescentou pré-visualização, geração e compartilhamento de comprovantes PDF para pagamentos persistidos. Saldos e situações de fiados e clientes são recalculados a partir dos registros confirmados.
 
 ## Cadastro e interface
 

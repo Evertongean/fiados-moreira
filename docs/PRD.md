@@ -10,7 +10,7 @@ Registros dispersos e dependentes de memória causam esquecimento de cobranças,
 
 ## Objetivos
 
-- Centralizar clientes, veículos, serviços, peças, fiados e pagamentos.
+- Centralizar clientes, serviços, peças, fiados, pagamentos e cobranças.
 - Mostrar saldo, situação e vencimento sem cálculo manual.
 - Tornar cobranças e consultas rápidas no celular.
 - Preservar o funcionamento essencial offline e sincronizar com segurança.
@@ -25,12 +25,12 @@ O usuário inicial é o proprietário de uma oficina mecânica, que opera o apli
 | ID    | Requisito                                                                | Versão 1.0 |
 | ----- | ------------------------------------------------------------------------ | ---------- |
 | RF-01 | Cadastrar, editar, consultar e inativar clientes.                        | Sim        |
-| RF-02 | Associar vários veículos a um cliente.                                   | Sim        |
+| RF-02 | Consultar o histórico financeiro completo de cada cliente.               | Sim        |
 | RF-03 | Registrar fiados com serviços, peças, valor, data e vencimento opcional. | Sim        |
 | RF-04 | Registrar pagamentos parciais ou totais e estornos auditáveis.           | Sim        |
 | RF-05 | Calcular saldo e situação do fiado automaticamente.                      | Sim        |
 | RF-06 | Exibir histórico financeiro por cliente.                                 | Sim        |
-| RF-07 | Pesquisar e filtrar clientes, veículos e fiados.                         | Sim        |
+| RF-07 | Pesquisar e filtrar clientes, fiados e pagamentos.                       | Sim        |
 | RF-08 | Exibir dashboard e relatórios de valores a receber/recebidos.            | Sim        |
 | RF-09 | Agendar lembretes e notificações locais de cobrança.                     | Sim        |
 | RF-10 | Preparar mensagem de cobrança para envio pelo WhatsApp.                  | Sim        |
@@ -58,15 +58,14 @@ O usuário inicial é o proprietário de uma oficina mecânica, que opera o apli
 1. Inicialização e bloqueio/autenticação.
 2. Dashboard.
 3. Clientes: lista, busca, detalhes e formulário.
-4. Veículos: lista por cliente, detalhes e formulário.
-5. Fiados: lista, detalhes, novo fiado e edição controlada.
-6. Pagamentos: novo pagamento, confirmação, comprovante e estorno.
-7. Histórico financeiro do cliente.
-8. Pesquisa e filtros globais.
-9. Lembretes e vencimentos.
-10. Relatórios.
-11. Backup, restauração e status da sincronização.
-12. Configurações, segurança e aparência.
+4. Fiados: lista, detalhes, novo fiado e edição controlada.
+5. Pagamentos: novo pagamento, confirmação, comprovante e estorno.
+6. Histórico financeiro do cliente.
+7. Pesquisa e filtros globais.
+8. Lembretes e vencimentos.
+9. Relatórios.
+10. Backup, restauração e status da sincronização.
+11. Configurações, segurança e aparência.
 
 ## Escopo da versão 1.0
 
@@ -82,7 +81,7 @@ Inclui os RF-01 a RF-15 para um fluxo de uso individual da oficina, com base loc
 
 ## Critérios de aceitação da versão 1.0
 
-- O usuário consegue concluir clientes → veículo → fiado → pagamentos até quitação.
+- O usuário consegue concluir clientes → fiado → pagamentos até quitação.
 - Saldos e estados obedecem integralmente às regras documentadas.
 - Operações essenciais criadas offline persistem após reiniciar o app e sincronizam sem duplicação.
 - Alterações, pagamentos e estornos financeiros possuem trilha de auditoria.
@@ -93,4 +92,4 @@ Inclui os RF-01 a RF-15 para um fluxo de uso individual da oficina, com base loc
 
 ## Estado atual
 
-Os Prompts 01 a 06 implementaram fundação Expo, Design System, temas, navegação, infraestrutura local SQLite/Drizzle e os CRUDs visuais de clientes e veículos. Os módulos funcionam offline, respeitam workspace e auditam mutações; clientes com saldo não podem ser arquivados e veículos arquivados não podem entrar em novos fiados. CRUD financeiro visual, relatórios, notificações, autenticação, sincronização e backup permanecem planejados.
+A fundação Expo, o Design System, a navegação, a infraestrutura local SQLite/Drizzle e os fluxos de clientes e fiados funcionam offline e respeitam o workspace. Clientes com saldo não podem ser arquivados. Autenticação, sincronização e backup permanecem planejados.

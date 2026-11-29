@@ -14,7 +14,6 @@ import type {
   FinancialHistoryEventType,
 } from '@/features/customers/domain/customerTypes';
 import { FINANCIAL_HISTORY_TYPE_LABELS } from '@/features/customers/domain/customerHistoryUtils';
-import { formatVehicleLabel } from '@/features/debts/domain/debtUtils';
 import { formatPaymentInstant } from '@/features/payments/domain/paymentUtils';
 import { useTheme } from '@/hooks/useTheme';
 import type { SemanticColorName } from '@/theme/types';
@@ -56,11 +55,6 @@ export function FinancialTimelineItem({
   const presentation = EVENT_PRESENTATION[event.type];
   const Icon = presentation.icon;
   const color = tokens.colors[presentation.color];
-  const vehicle = formatVehicleLabel({
-    brand: event.vehicleBrand,
-    model: event.vehicleModel,
-    plate: event.vehiclePlate,
-  });
   const financialChange =
     event.type === 'debt_updated' &&
     event.previousAmountCents !== null &&
@@ -111,11 +105,6 @@ export function FinancialTimelineItem({
                 </AppText>
               ) : event.amountCents !== null ? (
                 <AppText variant="label">{formatBRLCents(event.amountCents)}</AppText>
-              ) : null}
-              {vehicle ? (
-                <AppText color="textMuted" variant="caption">
-                  {vehicle}
-                </AppText>
               ) : null}
               {event.note ? (
                 <AppText color="textMuted" numberOfLines={2} variant="caption">

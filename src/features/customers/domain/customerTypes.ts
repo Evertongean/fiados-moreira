@@ -48,7 +48,6 @@ export type FinancialHistoryPeriodFilter = 'all' | 'last_30_days' | 'last_90_day
 
 export interface FinancialHistoryListOptions {
   movement?: FinancialHistoryMovementFilter;
-  vehicleId?: string;
   startAt?: string;
   endAt?: string;
   limit?: number;
@@ -65,9 +64,5 @@ export interface FinancialHistoryEvent {
   amountCents: number | null;
   previousAmountCents: number | null;
   note: string | null;
-  vehicleId: string | null;
-  vehicleBrand: string | null;
-  vehicleModel: string | null;
-  vehiclePlate: string | null;
   status: 'recorded' | 'valid' | 'reversed' | 'updated' | 'canceled';
 }

@@ -16,9 +16,6 @@ interface PaymentReceiptRow extends PaymentDetails {
   workshopName: string;
   paymentAuditMetadata: string | null;
   debtCreateMetadata: string | null;
-  vehicleBrand: string | null;
-  vehicleModel: string | null;
-  vehiclePlate: string | null;
 }
 
 interface PaymentReceiptAuditMetadata {
@@ -72,15 +69,13 @@ export class PaymentRepository {
        p.created_at as createdAt, d.description as debtDescription,
        d.canceled_at as debtCanceledAt, d.customer_id as customerId,
        c.name as customerName, w.name as workshopName,
-       v.brand as vehicleBrand, v.model as vehicleModel,
-       v.plate as vehiclePlate, r.id as reversalId, r.reason as reversalReason,
+       r.id as reversalId, r.reason as reversalReason,
        r.reversed_at as reversedAt, pa.metadata_json as paymentAuditMetadata,
        da.metadata_json as debtCreateMetadata
        from payments p
        inner join workspaces w on w.id = p.workspace_id
        inner join debts d on d.workspace_id = p.workspace_id and d.id = p.debt_id
        inner join customers c on c.workspace_id = d.workspace_id and c.id = d.customer_id
-       left join vehicles v on v.workspace_id = d.workspace_id and v.id = d.vehicle_id
        left join payment_reversals r
          on r.workspace_id = p.workspace_id and r.payment_id = p.id
        left join audit_logs pa
@@ -127,9 +122,6 @@ export class PaymentRepository {
       debtTotalAtPaymentCents: historicalSnapshotValid ? debtTotalAtPaymentCents : null,
       totalPaidAtPaymentCents: historicalSnapshotValid ? totalPaidAtPaymentCents : null,
       remainingAtPaymentCents: historicalSnapshotValid ? remainingAtPaymentCents : null,
-      vehicleBrand: row.vehicleBrand,
-      vehicleModel: row.vehicleModel,
-      vehiclePlate: row.vehiclePlate,
     };
   }
 

@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { AuditRepository } from '@/database/repositories/audit.repository';
 import { CustomerRepository } from '@/database/repositories/customer.repository';
 import { DebtRepository } from '@/database/repositories/debt.repository';
-import { VehicleRepository } from '@/database/repositories/vehicle.repository';
 import { WorkspaceRepository } from '@/database/repositories/workspace.repository';
 import { CustomerService } from '@/features/customers/services/CustomerService';
 import { DebtService } from '@/features/debts/services/DebtService';
@@ -123,30 +122,22 @@ describe('debt module', () => {
       service.createWithNewCustomer(
         workspace.id,
         { name: 'Cliente com rollback' },
-        { ...debtInput, vehicleId: randomUUID() },
+        { ...debtInput, totalCents: 0 },
         rolledBackCustomerId,
         randomUUID(),
       ),
-    ).rejects.toMatchObject({ code: 'CONSTRAINT_VIOLATION' });
+    ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
     expect(
       await new CustomerRepository(database).findById(workspace.id, rolledBackCustomerId),
     ).toBeNull();
     database.close();
   });
 
-  it('rejects invalid money and a vehicle from another customer', async () => {
+  it('rejects invalid money without creating a debt', async () => {
     const database = await createTestDatabase();
     const workspace = await new WorkspaceRepository(database).initializeLocal();
     const customers = new CustomerRepository(database);
     const first = await customers.create(workspace.id, { name: 'Primeiro Cliente' });
-    const second = await customers.create(workspace.id, { name: 'Segundo Cliente' });
-    const vehicle = await new VehicleRepository(database).create(workspace.id, {
-      customerId: second.id,
-      type: 'car',
-      brand: 'Ford',
-      model: 'Ka',
-      plate: 'ABC1D23',
-    });
     const service = new DebtService(database);
 
     for (const totalCents of [0, -1, 1.5]) {
@@ -159,15 +150,6 @@ describe('debt module', () => {
         }),
       ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
     }
-    await expect(
-      service.create(workspace.id, {
-        customerId: first.id,
-        vehicleId: vehicle.id,
-        description: 'Serviço com vínculo inválido',
-        totalCents: 10_000,
-        serviceDate: '2026-11-20',
-      }),
-    ).rejects.toMatchObject({ code: 'CONSTRAINT_VIOLATION' });
     expect(await new DebtRepository(database).list(workspace.id)).toHaveLength(0);
     database.close();
   });
@@ -178,17 +160,9 @@ describe('debt module', () => {
     const customer = await new CustomerRepository(database).create(workspace.id, {
       name: 'José da Silva',
     });
-    const vehicle = await new VehicleRepository(database).create(workspace.id, {
-      customerId: customer.id,
-      type: 'car',
-      brand: 'Chevrolet',
-      model: 'Onix',
-      plate: 'ABC1234',
-    });
     const debts = new DebtService(database);
     const overdue = await debts.create(workspace.id, {
       customerId: customer.id,
-      vehicleId: vehicle.id,
       description: 'Revisão geral',
       totalCents: 30_000,
       serviceDate: '2026-11-01',
@@ -217,12 +191,6 @@ describe('debt module', () => {
     expect(await repository.listOverview(workspace.id, { ...options, query: 'jose' })).toHaveLength(
       2,
     );
-    expect(
-      (await repository.listOverview(workspace.id, { ...options, query: 'abc1234' }))[0]?.id,
-    ).toBe(overdue.id);
-    expect(
-      (await repository.listOverview(workspace.id, { ...options, query: 'abc-1234' }))[0]?.id,
-    ).toBe(overdue.id);
     expect(
       (await repository.listOverview(workspace.id, { ...options, filter: 'overdue' })).map(
         ({ id }) => id,

@@ -7,7 +7,6 @@ import { CustomerRepository } from '@/database/repositories/customer.repository'
 import { DebtRepository } from '@/database/repositories/debt.repository';
 import { PaymentRepository } from '@/database/repositories/payment.repository';
 import { PaymentReversalRepository } from '@/database/repositories/payment-reversal.repository';
-import { VehicleRepository } from '@/database/repositories/vehicle.repository';
 import { WorkspaceRepository } from '@/database/repositories/workspace.repository';
 import { DebtService } from '@/features/debts/services/DebtService';
 import { PaymentService } from '@/features/payments/services/PaymentService';
@@ -24,15 +23,8 @@ describe('offline persistence', () => {
     const customer = await new CustomerRepository(database).create(workspace.id, {
       name: 'Cliente Offline',
     });
-    const vehicle = await new VehicleRepository(database).create(workspace.id, {
-      customerId: customer.id,
-      type: 'car',
-      brand: 'Fiat',
-      model: 'Uno',
-    });
     const debt = await new DebtService(database).create(workspace.id, {
       customerId: customer.id,
-      vehicleId: vehicle.id,
       description: 'Reparo local',
       totalCents: 20_000,
       serviceDate: '2026-01-01',
@@ -56,7 +48,6 @@ describe('offline persistence', () => {
     expect(
       await new CustomerRepository(reopened).findById(workspace.id, customer.id),
     ).not.toBeNull();
-    expect(await new VehicleRepository(reopened).findById(workspace.id, vehicle.id)).not.toBeNull();
     expect(await new DebtRepository(reopened).findById(workspace.id, debt.id)).not.toBeNull();
     expect(await new PaymentRepository(reopened).findById(workspace.id, payment.id)).not.toBeNull();
     expect(

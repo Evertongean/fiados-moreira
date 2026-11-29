@@ -36,7 +36,6 @@ const defaults: DebtFormValues = {
     phone: '(84) 99999-9999',
     address: 'Rua da Oficina, 10',
   },
-  vehicleId: '',
   description: '',
   totalCents: null,
   serviceDate: '26/11/2026',
@@ -68,7 +67,6 @@ function Harness({
         customerLocked={customerLocked}
         customers={customers}
         errors={errors}
-        vehicles={[]}
       />
       <Button label="Salvar fiado" onPress={() => void handleSubmit(onSubmit)()} />
     </>

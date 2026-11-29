@@ -49,7 +49,7 @@ Notificações locais são um efeito posterior à transação financeira: pagame
 
 ## Persistência local
 
-Expo SQLite e Drizzle ORM foram introduzidos no Prompt 04. Migrations são incrementais, versionadas, empacotadas no bundle e aplicadas antes de liberar os repositórios. Escritas financeiras usam fila serial e `BEGIN IMMEDIATE`; FKs compostas isolam workspaces e validam o dono do veículo. Valores usam `INTEGER` em centavos, instantes usam ISO UTC e datas civis usam `YYYY-MM-DD`.
+Expo SQLite e Drizzle ORM foram introduzidos no Prompt 04. Migrations são incrementais, versionadas, empacotadas no bundle e aplicadas antes de liberar os repositórios. Escritas financeiras usam fila serial e `BEGIN IMMEDIATE`; FKs compostas isolam workspaces e clientes. Valores usam `INTEGER` em centavos, instantes usam ISO UTC e datas civis usam `YYYY-MM-DD`.
 
 A tabela `sync_queue` está modelada, mas propositalmente não recebe eventos até existir consumidor no Prompt 19. O banco local não é apagado automaticamente em falhas de migration.
 
@@ -145,22 +145,13 @@ Jest 30, `jest-expo` e React Native Testing Library foram antecipados no Prompt 
 - `DebtService` revalida o estado ativo do cliente dentro da transação, impedindo que outro chamador contorne a restrição visual de cliente arquivado.
 - Atualização de tela usa o ciclo de foco do Router e controle simples de versão da busca; Zustand ou cache remoto não foram necessários.
 
-## Decisões do Prompt 06
-
-- `VehicleService` mantém cadastro, edição, arquivamento, restauração e auditoria na camada de domínio; telas continuam sem SQL.
-- O proprietário é obrigatório na criação e imutável na edição. A FK composta existente mantém workspace e cliente consistentes, sem migration nova.
-- Placas antigas e Mercosul são validadas na fronteira e persistidas em maiúsculas sem pontuação. Duplicidade gera aviso, não unicidade artificial.
-- A pesquisa no perfil do cliente normaliza texto e placa em memória após consulta isolada por workspace, adequada ao volume inicial.
-- `DebtService` revalida o veículo dentro da transação e rejeita veículo arquivado ou pertencente a outro cliente, sem depender da interface futura.
-- A lista do perfil e os detalhes recarregam no foco; React Hook Form mantém estado do formulário e SQLite permanece a única fonte persistente.
-
 ## Decisões do Prompt 07
 
 - `DebtService` coordena criação, edição e cancelamento transacionais com auditoria e identificadores de operação reutilizáveis em reenvios da interface.
 - `DebtRepository` oferece projeções agregadas por workspace; totais e situação são produzidos pelas funções financeiras do domínio, não pelas telas.
-- Pesquisa por cliente, descrição e placa normaliza texto em memória depois da consulta isolada por workspace, sem migration prematura.
-- Cliente é imutável na edição; veículo pode ser removido ou trocado somente por outro ativo do mesmo cliente. As validações são repetidas dentro da transação.
-- Perfis de cliente e veículo consultam seus fiados reais e recarregam no foco. SQLite continua como fonte operacional única; Zustand mantém somente o rascunho efêmero entre as etapas do novo fiado e não funciona como cache financeiro.
+- Pesquisa por cliente e descrição normaliza texto em memória depois da consulta isolada por workspace, sem migration prematura.
+- Cliente é imutável na edição e as validações são repetidas dentro da transação.
+- O perfil do cliente consulta seus fiados reais e recarrega no foco. SQLite continua como fonte operacional única; Zustand mantém somente o rascunho efêmero entre as etapas do novo fiado e não funciona como cache financeiro.
 - O schema do Prompt 04 já atendia ao módulo; nenhuma migration ou dependência foi adicionada.
 
 ## Decisões do Prompt 08
@@ -193,10 +184,10 @@ Jest 30, `jest-expo` e React Native Testing Library foram antecipados no Prompt 
 ## Decisões do Prompt 11
 
 - `GlobalSearchRepository` compõe projeções parametrizadas e isoladas por workspace; clientes e fiados reutilizam as agregações dos repositórios de domínio.
-- A normalização Unicode, de telefone e de placa ocorre após o recorte por workspace. Cada categoria retorna no máximo 20 registros; índices textuais dependem de medição real.
+- A normalização Unicode e de telefone ocorre após o recorte por workspace. Cada categoria retorna no máximo 20 registros; índices textuais dependem de medição real.
 - Debounce e versionamento impedem que respostas antigas substituam pesquisas rápidas. Nenhum termo sai do aparelho.
 - Filtros de saldo usam somente pagamentos válidos e excluem cancelados; hoje não é atraso. Períodos de pagamento usam `paidAt` na data civil do workspace.
-- Veículos e pagamentos, ainda sem listagens globais próprias, recebem seus filtros no painel da pesquisa.
+- Pagamentos, ainda sem listagem global própria, recebem seus filtros no painel da pesquisa.
 - Nenhuma dependência, migration, store global ou integração remota foi adicionada.
 
 ## Decisões do Prompt 13
@@ -216,7 +207,7 @@ Jest 30, `jest-expo` e React Native Testing Library foram antecipados no Prompt 
 
 ## Decisões do Prompt 15
 
-- `PaymentRepository.findReceiptDetails` monta uma projeção única, parametrizada e isolada por workspace com pagamento, cliente, fiado, veículo, oficina, estorno e auditorias; não há consulta por item.
+- `PaymentRepository.findReceiptDetails` monta uma projeção única, parametrizada e isolada por workspace com pagamento, cliente, fiado, oficina, estorno e auditorias; não há consulta por item.
 - Novos pagamentos registram no mesmo evento de auditoria o total do fiado, o total pago e o saldo após a operação. Comprovantes antigos omitem essas linhas quando não existe snapshot íntegro, em vez de apresentar o saldo atual como histórico.
 - `PaymentReceiptService` transforma somente pagamentos persistidos em HTML escapado. O identificador `FM-<UUID do pagamento>` é determinístico e permanece igual em reemissões.
 - O adaptador Expo Print gera o PDF no cache local; Expo Sharing abre a folha nativa somente após ação do usuário e Expo FileSystem remove o arquivo temporário após o compartilhamento ou ao sair da tela.
