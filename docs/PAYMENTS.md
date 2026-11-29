@@ -6,7 +6,7 @@ O Prompt 08 implementou o fluxo offline de pagamentos sobre o SQLite existente. 
 
 ## Cadastro e interface
 
-O formulário `/debts/[id]/payment` usa React Hook Form, Zod e o `CurrencyInput` compartilhado. Ele apresenta saldo atual, métodos aceitos, data inicialmente atual, observações, ação **Pagar valor total** e prévia do saldo restante. Uma confirmação resume valor, método e saldo projetado antes da gravação.
+O formulário `/debts/[id]/payment` usa React Hook Form, Zod e o `CurrencyInput` compartilhado. Ele apresenta saldo atual, observações, ação **Pagar valor total**, prévia do saldo restante e cards para selecionar Dinheiro ou Pix. Nenhum método inicia selecionado. Uma confirmação resume valor, método e saldo projetado antes da gravação; o instante local do dispositivo é capturado nessa confirmação e persistido como ISO UTC.
 
 O perfil do cliente abre diretamente o único fiado com saldo ou apresenta uma seleção quando existem vários. Nos detalhes do fiado, o progresso e a linha do tempo unem pagamentos e estornos em ordem cronológica. `/payments/[id]` exibe valor, método, data, cliente, fiado, observações, situação e acesso ao comprovante. O histórico do fiado e a linha do tempo financeira do cliente também permitem reemitir o comprovante do pagamento correspondente.
 
@@ -18,6 +18,7 @@ O perfil do cliente abre diretamente o único fiado com saldo ou apresenta uma s
 - pagamento ou estorno e sua auditoria são gravados atomicamente;
 - `operationId` e os instantes da tentativa permanecem estáveis durante retentativas;
 - pagamentos confirmados não são editados ou excluídos;
+- novos pagamentos aceitam Dinheiro ou Pix na interface; métodos antigos permanecem válidos para leitura do histórico;
 - cada pagamento aceita somente um estorno integral com justificativa;
 - estornos preservam pagamento e auditoria, retirando o valor do líquido pago;
 - consultas e mutações exigem `workspaceId` e respeitam as FKs existentes.

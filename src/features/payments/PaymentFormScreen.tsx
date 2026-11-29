@@ -1,9 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ReceiptText, Save } from 'lucide-react-native';
-import { useEffect, useMemo, useState } from 'react';
+import { ChevronRight, ReceiptText } from 'lucide-react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { Alert as NativeAlert, BackHandler, StyleSheet, View } from 'react-native';
+import { Alert as NativeAlert, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RouteState } from '@/components/layouts/RouteState';
 import {
@@ -27,7 +27,7 @@ import {
 import { PAYMENT_METHOD_LABELS } from '@/features/payments/domain/paymentUtils';
 import { useDatabase } from '@/hooks/useDatabase';
 import { formatBRLCents } from '@/utils/currency';
-import { civilDateToIsoInstant, formatCivilDate, getCivilDate, parseCivilDate } from '@/utils/date';
+import { nowIso } from '@/utils/date';
 import { getRouteId } from '@/utils/routes';
 import { createUuid } from '@/utils/uuid';
 
@@ -65,6 +65,7 @@ function PaymentFormContent({ debtId }: { debtId: string }) {
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [confirmation, setConfirmation] = useState<PaymentFormOutput | null>(null);
+  const paidAt = useRef<string | null>(null);
   const {
     control,
     handleSubmit,
@@ -74,14 +75,13 @@ function PaymentFormContent({ debtId }: { debtId: string }) {
   } = useForm<PaymentFormValues, unknown, PaymentFormOutput>({
     defaultValues: {
       amountCents: null,
-      paymentMethod: 'pix',
-      paidDate: formatCivilDate(getCivilDate(new Date(), workspace.timezone)) ?? '',
       notes: '',
     },
     mode: 'onBlur',
     resolver: zodResolver(paymentFormSchema),
   });
   const amountCents = useWatch({ control, name: 'amountCents' });
+  const paymentMethod = useWatch({ control, name: 'paymentMethod' });
   const leave = () => {
     if (router.canGoBack()) router.back();
     else router.replace({ pathname: '/debts/[id]', params: { id: debtId } });
@@ -143,8 +143,8 @@ function PaymentFormContent({ debtId }: { debtId: string }) {
 
   const confirmPayment = async () => {
     if (!confirmation || isSaving) return;
-    const paidDate = parseCivilDate(confirmation.paidDate);
-    if (!paidDate) return;
+    const confirmedAt = paidAt.current ?? nowIso();
+    paidAt.current = confirmedAt;
     setIsSaving(true);
     try {
       const payment = await services.payments.register(workspace.id, {
@@ -152,7 +152,7 @@ function PaymentFormContent({ debtId }: { debtId: string }) {
         debtId,
         amountCents: confirmation.amountCents,
         paymentMethod: confirmation.paymentMethod,
-        paidAt: civilDateToIsoInstant(paidDate),
+        paidAt: confirmedAt,
         notes: confirmation.notes,
       });
       setConfirmation(null);
@@ -256,6 +256,8 @@ function PaymentFormContent({ debtId }: { debtId: string }) {
   const confirmedRemaining = confirmation
     ? calculateRemainingAfterPayment(debt.summary, confirmation.amountCents)
     : null;
+  const canReview =
+    remainingCents !== null && (paymentMethod === 'cash' || paymentMethod === 'pix');
 
   return (
     <Screen contentContainerStyle={styles.page} keyboardAware scroll>
@@ -274,19 +276,25 @@ function PaymentFormContent({ debtId }: { debtId: string }) {
         remainingCents={remainingCents}
       />
       <View style={styles.actions}>
+        <Pressable
+          accessibilityLabel="Revisar pagamento"
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !canReview || isSaving }}
+          disabled={!canReview || isSaving}
+          onPress={() => void prepareConfirmation()}
+          style={styles.reviewButton}
+        >
+          <View style={styles.reviewButtonContent}>
+            <Text style={styles.reviewButtonLabel}>Revisar pagamento</Text>
+            <ChevronRight color="#FFFFFF" size={18} strokeWidth={2.2} />
+          </View>
+        </Pressable>
         <Button
           disabled={isSaving}
           fullWidth
           label="Cancelar"
           onPress={requestLeave}
           variant="outline"
-        />
-        <Button
-          fullWidth
-          icon={Save}
-          label="Revisar pagamento"
-          loading={isSaving}
-          onPress={() => void prepareConfirmation()}
         />
       </View>
       <ConfirmDialog
@@ -308,5 +316,28 @@ function PaymentFormContent({ debtId }: { debtId: string }) {
 
 const styles = StyleSheet.create({
   page: { gap: 20, paddingBottom: 40 },
-  actions: { gap: 10 },
+  actions: { gap: 12 },
+  reviewButton: {
+    minHeight: 56,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    backgroundColor: '#245640',
+    opacity: 1,
+  },
+  reviewButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  reviewButtonLabel: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
 });
