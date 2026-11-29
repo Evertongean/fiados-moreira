@@ -6,7 +6,9 @@ O Prompt 08 implementou o fluxo offline de pagamentos sobre o SQLite existente. 
 
 ## Cadastro e interface
 
-O formulário `/debts/[id]/payment` usa React Hook Form, Zod e o `CurrencyInput` compartilhado. Ele apresenta saldo atual, métodos aceitos, data inicialmente atual, observações, ação **Pagar valor total** e prévia do saldo restante. Uma confirmação resume valor, método e saldo projetado antes da gravação.
+O formulário `/debts/[id]/payment` usa React Hook Form, Zod e o `CurrencyInput` compartilhado. Ele apresenta saldo atual, observações, ação **Pagar valor total**, prévia do saldo restante e cards para selecionar Dinheiro ou Pix. Nenhum método inicia selecionado. Dinheiro abre diretamente a confirmação. Pix exige uma chave local e abre `/debts/[id]/payment/pix`, que exibe valor, cliente, fiado, chave, QR Code BR Code com valor fixo e ação de copiar o código.
+
+A chave do recebedor é cadastrada em `/settings/pix`, validada e armazenada offline em `settings` sob a chave `payments.pix`, isolada por workspace. O QR Code é renderizado localmente com `react-native-qrcode-svg`; nenhum serviço remoto participa da geração. A tela Pix não consulta o banco do recebedor e deixa isso explícito: o usuário toca em **Pagamento realizado** somente após verificar o crédito e ainda precisa confirmar no modal. Apenas essa confirmação chama o serviço financeiro, que revalida o saldo transacionalmente. O instante local do dispositivo é capturado nessa etapa final e persistido como ISO UTC.
 
 O perfil do cliente abre diretamente o único fiado com saldo ou apresenta uma seleção quando existem vários. Nos detalhes do fiado, o progresso e a linha do tempo unem pagamentos e estornos em ordem cronológica. `/payments/[id]` exibe valor, método, data, cliente, fiado, observações, situação e acesso ao comprovante. O histórico do fiado e a linha do tempo financeira do cliente também permitem reemitir o comprovante do pagamento correspondente.
 
@@ -18,6 +20,9 @@ O perfil do cliente abre diretamente o único fiado com saldo ou apresenta uma s
 - pagamento ou estorno e sua auditoria são gravados atomicamente;
 - `operationId` e os instantes da tentativa permanecem estáveis durante retentativas;
 - pagamentos confirmados não são editados ou excluídos;
+- novos pagamentos aceitam Dinheiro ou Pix na interface; métodos antigos permanecem válidos para leitura do histórico;
+- o rascunho Pix permanece apenas em memória e os dados financeiros não são transportados na URL;
+- gerar ou copiar o QR Code não registra pagamento nem comprova liquidação bancária;
 - cada pagamento aceita somente um estorno integral com justificativa;
 - estornos preservam pagamento e auditoria, retirando o valor do líquido pago;
 - consultas e mutações exigem `workspaceId` e respeitam as FKs existentes.
@@ -30,4 +35,4 @@ A pesquisa global consulta pagamentos por cliente, método e descrição do fiad
 
 Os testes cobrem pagamentos parciais e totais, quitação, valores inválidos e excessivos, concorrência, idempotência, estorno único, rollback por falha de auditoria, isolamento por workspace, persistência e o cenário R$ 500,00 → R$ 200,00 → R$ 300,00 → estorno de R$ 300,00.
 
-Integração bancária, processamento real de Pix, Supabase e sincronização permanecem fora do escopo. A geração e o compartilhamento nativos de comprovantes ainda precisam de validação manual em Android e iOS.
+Integração bancária, consulta automática de liquidação Pix, Supabase e sincronização permanecem fora do escopo. A geração do QR Code Pix e o compartilhamento nativo de comprovantes ainda precisam de validação manual em Android e iOS.

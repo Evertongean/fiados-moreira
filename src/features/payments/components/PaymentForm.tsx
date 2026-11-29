@@ -1,12 +1,21 @@
+import { Banknote, CircleCheck, QrCode } from 'lucide-react-native';
 import type { Control, FieldErrors } from 'react-hook-form';
 import { Controller } from 'react-hook-form';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Button, CurrencyInput, Input, RadioGroup, TextArea } from '@/components/ui';
+import { AppText, Button, CurrencyInput, TextArea } from '@/components/ui';
 import type { PaymentFormValues } from '@/features/payments/domain/paymentSchemas';
-import { PAYMENT_METHOD_OPTIONS } from '@/features/payments/domain/paymentUtils';
+import {
+  NEW_PAYMENT_METHOD_OPTIONS,
+  type NewPaymentMethod,
+} from '@/features/payments/domain/paymentUtils';
+import { useTheme } from '@/hooks/useTheme';
 import { formatBRLCents } from '@/utils/currency';
-import { maskCivilDateInput } from '@/utils/date';
+
+const PAYMENT_METHOD_ICONS = {
+  cash: Banknote,
+  pix: QrCode,
+} satisfies Record<NewPaymentMethod, typeof Banknote>;
 
 export interface PaymentFormProps {
   control: Control<PaymentFormValues>;
@@ -25,6 +34,8 @@ export function PaymentForm({
   disabled = false,
   onPayFull,
 }: PaymentFormProps) {
+  const { tokens } = useTheme();
+
   return (
     <View style={styles.form}>
       <View style={styles.field}>
@@ -62,36 +73,48 @@ export function PaymentForm({
         name="paymentMethod"
         render={({ field }) => (
           <View style={styles.field}>
-            <RadioGroup
-              label="Método de pagamento *"
-              onValueChange={field.onChange}
-              options={PAYMENT_METHOD_OPTIONS.map((option) => ({ ...option, disabled }))}
-              value={field.value}
-            />
+            <AppText variant="label">Método de pagamento *</AppText>
+            <View accessibilityRole="radiogroup" style={styles.methodList}>
+              {NEW_PAYMENT_METHOD_OPTIONS.map((option) => {
+                const selected = field.value === option.value;
+                const MethodIcon = PAYMENT_METHOD_ICONS[option.value];
+                return (
+                  <Pressable
+                    accessibilityLabel={option.label}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: selected, disabled }}
+                    disabled={disabled}
+                    key={option.value}
+                    onBlur={field.onBlur}
+                    onPress={() => field.onChange(option.value)}
+                    style={[
+                      styles.methodCard,
+                      {
+                        backgroundColor: selected ? tokens.colors.secondary : tokens.colors.surface,
+                        borderColor: selected ? tokens.colors.primary : tokens.colors.border,
+                        borderRadius: tokens.radius.md,
+                      },
+                    ]}
+                  >
+                    <MethodIcon color={tokens.colors.primary} size={22} strokeWidth={2} />
+                    <AppText style={styles.methodLabel} weight="medium">
+                      {option.label}
+                    </AppText>
+                    <View style={styles.checkSlot}>
+                      {selected ? (
+                        <CircleCheck color={tokens.colors.primary} size={22} strokeWidth={2.2} />
+                      ) : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
             {errors.paymentMethod?.message ? (
               <AppText color="destructive" variant="caption">
                 {errors.paymentMethod.message}
               </AppText>
             ) : null}
           </View>
-        )}
-      />
-      <Controller
-        control={control}
-        name="paidDate"
-        render={({ field }) => (
-          <Input
-            editable={!disabled}
-            error={errors.paidDate?.message}
-            helpText="Use o formato DD/MM/AAAA."
-            keyboardType="number-pad"
-            label="Data do pagamento *"
-            maxLength={10}
-            onBlur={field.onBlur}
-            onChangeText={(value) => field.onChange(maskCivilDateInput(value))}
-            placeholder="DD/MM/AAAA"
-            value={field.value}
-          />
         )}
       />
       <Controller
@@ -118,4 +141,17 @@ const styles = StyleSheet.create({
   form: { gap: 18 },
   field: { gap: 6 },
   preview: { gap: 3 },
+  methodList: { gap: 8 },
+  methodCard: {
+    minHeight: 56,
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+  },
+  methodLabel: { flex: 1 },
+  checkSlot: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
 });

@@ -51,6 +51,7 @@ As tabs usam `backBehavior="history"`, cores dos tokens semânticos, área segur
 | Criar lembrete        | `/debts/[id]/reminder`    | Agendamento local personalizado       | Funcional       | Prompt 12                 |
 | Preparar cobrança     | `/collections/compose`    | Revisão, cópia e abertura do WhatsApp | Funcional       | Prompt 13                 |
 | Registrar pagamento   | `/debts/[id]/payment`     | Pagamento validado e auditado         | Funcional       | Prompt 08                 |
+| Pagamento via Pix     | `/debts/[id]/payment/pix` | QR Code local e confirmação manual    | Funcional       | Prompt 08/22              |
 | Detalhes do pagamento | `/payments/[id]`          | Consulta e estorno integral           | Funcional       | Prompt 08                 |
 | Comprovante           | `/payments/[id]/receipt`  | Prévia, PDF e compartilhamento        | Funcional       | Prompt 15                 |
 | Relatórios            | `/reports`                | Indicadores, gráficos, ranking e CSV  | Funcional       | Prompt 14                 |
@@ -62,6 +63,7 @@ As tabs usam `backBehavior="history"`, cores dos tokens semânticos, área segur
 | Aparência             | `/settings/appearance`    | Tema claro, escuro ou sistema         | Funcional       | Prompt 02/03              |
 | Notificações          | `/settings/notifications` | Permissão, frequência e privacidade   | Funcional       | Prompt 12/21              |
 | Mensagens de cobrança | `/settings/collections`   | Modelos locais de cobrança            | Funcional       | Prompt 13/21              |
+| Pix                   | `/settings/pix`           | Chave local para cobranças Pix        | Funcional       | Prompt 08/21              |
 | Segurança             | `/settings/security`      | Proteção e biometria futuras          | Estrutural      | Prompt 17/21              |
 | Backup                | `/settings/backup`        | Backup e restauração futuros          | Estrutural      | Prompt 18/21              |
 | Sobre                 | `/settings/about`         | Identidade e versão real              | Implementada    | Prompt 03                 |

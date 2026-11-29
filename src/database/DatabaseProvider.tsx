@@ -15,6 +15,7 @@ import { DebtService } from '@/features/debts/services/DebtService';
 import { PaymentReversalService } from '@/features/payments/services/PaymentReversalService';
 import { PaymentReceiptService } from '@/features/payments/services/PaymentReceiptService';
 import { PaymentService } from '@/features/payments/services/PaymentService';
+import { PixSettingsService } from '@/features/payments/services/PixSettingsService';
 import { ReminderService } from '@/features/notifications/services/ReminderService';
 import { ReportExportService } from '@/features/reports/services/ReportExportService';
 import { ExpoNotificationGateway } from '@/services/notifications/ExpoNotificationGateway';
@@ -65,6 +66,7 @@ export interface DatabaseContextValue extends DatabaseEnvironment {
     customers: CustomerService;
     debts: DebtService;
     payments: PaymentService;
+    pixSettings: PixSettingsService;
     reversals: PaymentReversalService;
     paymentReceipts: PaymentReceiptService;
     reminders: ReminderService;
@@ -132,6 +134,7 @@ export function DatabaseProvider({ children }: PropsWithChildren) {
         customers: new CustomerService(executor),
         debts: new DebtService(executor, reconcileFinancialChange),
         payments: new PaymentService(executor, reconcileFinancialChange),
+        pixSettings: new PixSettingsService(settingsRepository),
         reversals: new PaymentReversalService(executor, reconcileFinancialChange),
         paymentReceipts: new PaymentReceiptService(new ExpoPaymentReceiptPdfGateway()),
         reminders: reminderService,

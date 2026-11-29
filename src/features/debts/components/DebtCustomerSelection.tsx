@@ -1,4 +1,4 @@
-import { ChevronRight, UserRoundPlus, Users } from 'lucide-react-native';
+import { ChevronRight, UserRound, UserRoundPlus } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -21,12 +21,12 @@ export function DebtCustomerSelection({
 }: DebtCustomerSelectionProps) {
   const { tokens } = useTheme();
   const [query, setQuery] = useState('');
-  const matches = useMemo(() => {
+  const visibleCustomers = useMemo(() => {
     const textQuery = normalizeSearchText(query);
     const phoneQuery = normalizePhoneSearch(query);
-    if (!textQuery && !phoneQuery) return [];
     return customers
       .filter((customer) => {
+        if (!textQuery && !phoneQuery) return true;
         const nameMatches = textQuery && normalizeSearchText(customer.name).includes(textQuery);
         const phoneMatches =
           phoneQuery &&
@@ -35,9 +35,14 @@ export function DebtCustomerSelection({
           );
         return nameMatches || phoneMatches;
       })
-      .slice(0, 8);
+      .sort(
+        (left, right) =>
+          left.name.localeCompare(right.name, 'pt-BR', { sensitivity: 'base' }) ||
+          left.id.localeCompare(right.id),
+      );
   }, [customers, query]);
   const hasQuery = Boolean(query.trim());
+  const customerCountLabel = `${visibleCustomers.length} ${visibleCustomers.length === 1 ? 'cliente' : 'clientes'}`;
 
   return (
     <View style={styles.container}>
@@ -58,10 +63,20 @@ export function DebtCustomerSelection({
         <Text style={styles.newCustomerButtonLabel}>Novo cliente</Text>
       </Pressable>
 
-      {hasQuery ? (
-        matches.length ? (
-          <View accessibilityLabel="Clientes encontrados" style={styles.results}>
-            {matches.map((customer) => {
+      <View style={styles.listSection}>
+        <View style={styles.listHeader}>
+          <AppText variant="h4">Clientes cadastrados</AppText>
+          <AppText color="textSecondary" variant="bodySmall">
+            {customerCountLabel}
+          </AppText>
+        </View>
+
+        {visibleCustomers.length ? (
+          <View
+            accessibilityLabel={`Clientes cadastrados, ${customerCountLabel}`}
+            style={styles.results}
+          >
+            {visibleCustomers.map((customer) => {
               const phone = formatBrazilianPhone(customer.whatsapp ?? customer.phone);
               return (
                 <Pressable
@@ -78,37 +93,36 @@ export function DebtCustomerSelection({
                     },
                   ]}
                 >
+                  <View
+                    style={[
+                      styles.customerIcon,
+                      {
+                        backgroundColor: tokens.colors.secondary,
+                        borderRadius: tokens.radius.full,
+                      },
+                    ]}
+                  >
+                    <UserRound color={tokens.colors.primary} size={21} strokeWidth={1.9} />
+                  </View>
                   <View style={styles.resultCopy}>
                     <AppText weight="semibold">{customer.name}</AppText>
                     <AppText color="textSecondary" variant="bodySmall">
-                      {phone ?? 'Sem telefone cadastrado'}
+                      {phone ?? 'Selecionar cliente'}
                     </AppText>
                   </View>
-                  <ChevronRight color={tokens.colors.primary} size={20} />
+                  <ChevronRight color={tokens.colors.textMuted} size={20} />
                 </Pressable>
               );
             })}
           </View>
         ) : (
           <AppText align="center" color="textMuted" variant="bodySmall">
-            Nenhum cliente encontrado. Tente outro nome ou telefone.
+            {hasQuery
+              ? 'Nenhum cliente encontrado. Tente outro nome ou telefone.'
+              : 'Nenhum cliente cadastrado.'}
           </AppText>
-        )
-      ) : (
-        <View style={styles.empty}>
-          <View
-            style={[
-              styles.emptyIcon,
-              { backgroundColor: tokens.colors.secondary, borderRadius: tokens.radius.full },
-            ]}
-          >
-            <Users color={tokens.colors.primary} size={30} strokeWidth={1.8} />
-          </View>
-          <AppText align="center" color="textSecondary" variant="bodySmall">
-            Busque um cliente existente ou cadastre um novo cliente.
-          </AppText>
-        </View>
-      )}
+        )}
+      </View>
     </View>
   );
 }
@@ -134,17 +148,23 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textAlign: 'center',
   },
+  listSection: { gap: 12 },
+  listHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
   results: { gap: 8 },
   result: {
-    minHeight: 64,
+    minHeight: 76,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
     borderWidth: 1,
   },
+  customerIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   resultCopy: { flex: 1, gap: 2 },
-  empty: { alignItems: 'center', gap: 12, paddingVertical: 28 },
-  emptyIcon: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center' },
 });

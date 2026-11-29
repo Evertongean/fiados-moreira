@@ -22,8 +22,6 @@ function Harness({ onSubmit }: { onSubmit: (values: PaymentFormOutput) => void }
   } = useForm<PaymentFormValues, unknown, PaymentFormOutput>({
     defaultValues: {
       amountCents: null,
-      paymentMethod: 'pix',
-      paidDate: '26/11/2026',
       notes: '',
     },
     resolver: zodResolver(paymentFormSchema),
@@ -56,13 +54,27 @@ function Harness({ onSubmit }: { onSubmit: (values: PaymentFormOutput) => void }
 }
 
 describe('PaymentForm', () => {
-  it('uses integer cents, offers full payment and exposes the remaining balance preview', async () => {
+  it('offers only cash and Pix without a preselection and requires one method', async () => {
     const onSubmit = jest.fn();
     const user = userEvent.setup();
     await renderWithTheme(<Harness onSubmit={onSubmit} />);
 
     expect(screen.getByText('R$ 300,00')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Data do pagamento *')).toHaveProp('value', '26/11/2026');
+    expect(screen.queryByLabelText('Data do pagamento *')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Use o formato DD/MM/AAAA.')).not.toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Dinheiro' })).toHaveProp(
+      'accessibilityState',
+      expect.objectContaining({ checked: false }),
+    );
+    expect(screen.getByRole('radio', { name: 'Pix' })).toHaveProp(
+      'accessibilityState',
+      expect.objectContaining({ checked: false }),
+    );
+    expect(screen.queryByText('Cartão de débito')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Cartão de crédito')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Transferência bancária')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Outro')).not.toBeOnTheScreen();
+
     fireEvent.changeText(screen.getByLabelText('Valor do pagamento *'), 'R$ 200,00');
     await waitFor(() => expect(screen.getByText('R$ 100,00')).toBeOnTheScreen());
 
@@ -72,13 +84,33 @@ describe('PaymentForm', () => {
     );
     expect(screen.getByText('R$ 0,00')).toBeOnTheScreen();
     await user.press(screen.getByRole('button', { name: 'Confirmar' }));
+    await waitFor(() =>
+      expect(screen.getByText('Selecione o método de pagamento.')).toBeOnTheScreen(),
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await user.press(screen.getByRole('radio', { name: 'Pix' }));
+    expect(screen.getByRole('radio', { name: 'Dinheiro' })).toHaveProp(
+      'accessibilityState',
+      expect.objectContaining({ checked: false }),
+    );
+    expect(screen.getByRole('radio', { name: 'Pix' })).toHaveProp(
+      'accessibilityState',
+      expect.objectContaining({ checked: true }),
+    );
+    expect(screen.getByRole('radio', { name: 'Pix' })).toHaveStyle({
+      backgroundColor: '#E7F1EB',
+      borderColor: '#184D37',
+      borderRadius: 12,
+    });
+
+    await user.press(screen.getByRole('button', { name: 'Confirmar' }));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
         amountCents: 30_000,
         paymentMethod: 'pix',
-        paidDate: '26/11/2026',
       }),
       undefined,
     );

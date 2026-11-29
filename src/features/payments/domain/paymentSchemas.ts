@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 import { paymentMethods } from '@/database/schema';
+import { NEW_PAYMENT_METHODS } from '@/features/payments/domain/paymentUtils';
 import { MAX_CURRENCY_CENTS } from '@/utils/currency';
-import { parseCivilDate } from '@/utils/date';
 
 export const registerPaymentSchema = z.object({
   operationId: z.uuid(),
@@ -30,13 +30,7 @@ export const paymentFormSchema = z.object({
         .positive('Informe um valor maior que zero.')
         .max(MAX_CURRENCY_CENTS),
     ),
-  paymentMethod: z.enum(paymentMethods, { error: 'Selecione o método de pagamento.' }),
-  paidDate: z
-    .string()
-    .refine(
-      (value) => parseCivilDate(value) !== null,
-      'Informe uma data válida no formato DD/MM/AAAA.',
-    ),
+  paymentMethod: z.enum(NEW_PAYMENT_METHODS, { error: 'Selecione o método de pagamento.' }),
   notes: z.string().max(1000, 'As observações devem ter no máximo 1000 caracteres.'),
 });
 
