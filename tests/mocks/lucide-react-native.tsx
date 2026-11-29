@@ -42,6 +42,7 @@ export const Clock3 = createMockIcon('Clock3');
 export const ClockAlert = createMockIcon('ClockAlert');
 export const Cloud = createMockIcon('Cloud');
 export const Construction = createMockIcon('Construction');
+export const Copy = createMockIcon('Copy');
 export const DatabaseBackup = createMockIcon('DatabaseBackup');
 export const CircleX = createMockIcon('CircleX');
 export const Eye = createMockIcon('Eye');

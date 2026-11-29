@@ -88,6 +88,8 @@ Todos os nomes físicos usam `snake_case`; propriedades TypeScript usam `camelCa
 
 Não há `ON DELETE CASCADE` em relacionamentos financeiros. As FKs compostas impedem associação entre oficinas e clientes.
 
+A configuração Pix usa a entrada `payments.pix` em `settings`, com JSON contendo somente a chave normalizada do recebedor. Ela permanece local e isolada por workspace; nenhuma migration adicional é necessária e pagamentos antigos não são alterados.
+
 ## Identificadores e tempo
 
 IDs e identificadores de operação são UUID v4 criptograficamente seguros gerados por `expo-crypto`. Eles funcionam offline e são preservados no schema PostgreSQL. O workspace é criado uma única vez na inicialização.

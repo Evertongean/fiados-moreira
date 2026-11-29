@@ -1,17 +1,21 @@
 import { fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { Alert as NativeAlert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastProvider } from '@/components/ui';
 import { PaymentFormScreen } from '@/features/payments/PaymentFormScreen';
+import { usePaymentDraftStore } from '@/stores/paymentDraftStore';
 
 import { renderWithTheme } from '../render';
 
 const mockRouter = {
   back: jest.fn(),
   canGoBack: jest.fn(() => true),
+  push: jest.fn(),
   replace: jest.fn(),
 };
 const mockFindOverview = jest.fn();
+const mockGetPixKey = jest.fn();
 const mockRegisterPayment = jest.fn();
 const mockNowIso = jest.fn(() => '2026-11-29T03:15:30.000Z');
 
@@ -23,7 +27,10 @@ jest.mock('@/hooks/useDatabase', () => ({
   useDatabase: () => ({
     workspace: { id: 'workspace-test', timezone: 'America/Fortaleza' },
     repositories: { debts: { findOverview: mockFindOverview } },
-    services: { payments: { register: mockRegisterPayment } },
+    services: {
+      payments: { register: mockRegisterPayment },
+      pixSettings: { getKey: mockGetPixKey },
+    },
   }),
 }));
 jest.mock('@/utils/date', () => ({
@@ -66,7 +73,9 @@ describe('PaymentFormScreen', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     jest.clearAllMocks();
+    usePaymentDraftStore.getState().reset();
     mockFindOverview.mockResolvedValue(debt);
+    mockGetPixKey.mockResolvedValue('oficina@example.com');
     mockRegisterPayment.mockResolvedValue({ id: 'payment-test' });
   });
 
@@ -132,5 +141,60 @@ describe('PaymentFormScreen', () => {
         params: { id: 'payment-test' },
       }),
     );
+  });
+
+  it('blocks Pix and points to settings when the receiver key is missing', async () => {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    const alert = jest.spyOn(NativeAlert, 'alert').mockImplementation(() => undefined);
+    mockGetPixKey.mockResolvedValue(null);
+    await renderWithTheme(
+      <SafeAreaProvider initialMetrics={safeAreaMetrics}>
+        <ToastProvider>
+          <PaymentFormScreen />
+        </ToastProvider>
+      </SafeAreaProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByText('Saldo pendente atual')).toBeOnTheScreen());
+    fireEvent.changeText(screen.getByLabelText('Valor do pagamento *'), 'R$ 10,00');
+    await user.press(screen.getByRole('radio', { name: 'Pix' }));
+    await user.press(screen.getByRole('button', { name: 'Revisar pagamento' }));
+
+    await waitFor(() =>
+      expect(alert).toHaveBeenCalledWith(
+        'Chave Pix não cadastrada',
+        'Cadastre a chave Pix do recebedor em Ajustes → Pix antes de continuar.',
+        expect.arrayContaining([expect.objectContaining({ text: 'Ir para ajustes' })]),
+      ),
+    );
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    expect(usePaymentDraftStore.getState().pix).toBeNull();
+  });
+
+  it('opens the QR Code step with the validated Pix draft', async () => {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await renderWithTheme(
+      <SafeAreaProvider initialMetrics={safeAreaMetrics}>
+        <ToastProvider>
+          <PaymentFormScreen />
+        </ToastProvider>
+      </SafeAreaProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByText('Saldo pendente atual')).toBeOnTheScreen());
+    fireEvent.changeText(screen.getByLabelText('Valor do pagamento *'), 'R$ 5,00');
+    await user.press(screen.getByRole('radio', { name: 'Pix' }));
+    await user.press(screen.getByRole('button', { name: 'Revisar pagamento' }));
+
+    await waitFor(() =>
+      expect(mockRouter.push).toHaveBeenCalledWith({
+        pathname: '/debts/[id]/payment/pix',
+        params: { id: 'debt-test' },
+      }),
+    );
+    expect(usePaymentDraftStore.getState().pix).toEqual(
+      expect.objectContaining({ debtId: 'debt-test', amountCents: 500, notes: '' }),
+    );
+    expect(mockRegisterPayment).not.toHaveBeenCalled();
   });
 });

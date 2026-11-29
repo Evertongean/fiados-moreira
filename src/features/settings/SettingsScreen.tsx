@@ -7,6 +7,7 @@ import {
   LockKeyhole,
   MessageCircle,
   Palette,
+  QrCode,
   RefreshCw,
 } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
@@ -47,6 +48,12 @@ export function SettingsScreen() {
           onPress={() => router.push('/settings/collections' as never)}
           title="Mensagens de cobrança"
           description="Modelos para WhatsApp"
+        />
+        <SettingsListItem
+          description="Chave usada nas cobranças com QR Code"
+          icon={QrCode}
+          onPress={() => router.push('/settings/pix' as never)}
+          title="Pix"
         />
       </SettingsSection>
       <SettingsSection title="Segurança">

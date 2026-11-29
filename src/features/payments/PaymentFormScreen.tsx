@@ -6,27 +6,18 @@ import { useForm, useWatch } from 'react-hook-form';
 import { Alert as NativeAlert, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RouteState } from '@/components/layouts/RouteState';
-import {
-  Alert,
-  Button,
-  ConfirmDialog,
-  EmptyState,
-  Header,
-  LoadingState,
-  Screen,
-  useToast,
-} from '@/components/ui';
+import { Alert, Button, EmptyState, Header, LoadingState, Screen, useToast } from '@/components/ui';
 import { calculateRemainingAfterPayment } from '@/features/debts/domain/finance';
 import type { DebtOverview } from '@/features/debts/domain/debtTypes';
+import { PaymentConfirmationDialog } from '@/features/payments/components/PaymentConfirmationDialog';
 import { PaymentForm } from '@/features/payments/components/PaymentForm';
 import {
   paymentFormSchema,
   type PaymentFormOutput,
   type PaymentFormValues,
 } from '@/features/payments/domain/paymentSchemas';
-import { PAYMENT_METHOD_LABELS } from '@/features/payments/domain/paymentUtils';
 import { useDatabase } from '@/hooks/useDatabase';
-import { formatBRLCents } from '@/utils/currency';
+import { usePaymentDraftStore } from '@/stores/paymentDraftStore';
 import { nowIso } from '@/utils/date';
 import { getRouteId } from '@/utils/routes';
 import { createUuid } from '@/utils/uuid';
@@ -64,8 +55,11 @@ function PaymentFormContent({ debtId }: { debtId: string }) {
   const [status, setStatus] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
+  const [isPreparingPix, setIsPreparingPix] = useState(false);
   const [confirmation, setConfirmation] = useState<PaymentFormOutput | null>(null);
   const paidAt = useRef<string | null>(null);
+  const setPixDraft = usePaymentDraftStore((state) => state.setPix);
+  const resetPaymentDraft = usePaymentDraftStore((state) => state.reset);
   const {
     control,
     handleSubmit,
@@ -82,12 +76,13 @@ function PaymentFormContent({ debtId }: { debtId: string }) {
   });
   const amountCents = useWatch({ control, name: 'amountCents' });
   const paymentMethod = useWatch({ control, name: 'paymentMethod' });
+  const formDisabled = isSaving || isPreparingPix;
   const leave = () => {
     if (router.canGoBack()) router.back();
     else router.replace({ pathname: '/debts/[id]', params: { id: debtId } });
   };
   const requestLeave = () => {
-    if (isSaving) return;
+    if (formDisabled) return;
     if (!isDirty) return leave();
     NativeAlert.alert('Descartar pagamento?', 'Os dados informados ainda não foram confirmados.', [
       { text: 'Continuar editando', style: 'cancel' },
@@ -131,10 +126,43 @@ function PaymentFormContent({ debtId }: { debtId: string }) {
     }
   }, [amountCents, debt]);
 
-  const prepareConfirmation = handleSubmit((values) => {
+  const prepareConfirmation = handleSubmit(async (values) => {
     if (!debt) return;
     try {
       calculateRemainingAfterPayment(debt.summary, values.amountCents);
+      if (values.paymentMethod === 'pix') {
+        setIsPreparingPix(true);
+        try {
+          const pixKey = await services.pixSettings.getKey(workspace.id);
+          if (!pixKey) {
+            NativeAlert.alert(
+              'Chave Pix não cadastrada',
+              'Cadastre a chave Pix do recebedor em Ajustes → Pix antes de continuar.',
+              [
+                { text: 'Cancelar', style: 'cancel' },
+                {
+                  text: 'Ir para ajustes',
+                  onPress: () => router.push('/settings/pix' as never),
+                },
+              ],
+            );
+            return;
+          }
+          setPixDraft({
+            debtId,
+            operationId,
+            amountCents: values.amountCents,
+            notes: values.notes,
+          });
+          router.push({ pathname: '/debts/[id]/payment/pix', params: { id: debtId } } as never);
+        } catch {
+          showToast({ title: 'Não foi possível consultar a chave Pix local.', variant: 'error' });
+        } finally {
+          setIsPreparingPix(false);
+        }
+        return;
+      }
+      resetPaymentDraft();
       setConfirmation(values);
     } catch {
       setError('amountCents', { message: 'O valor não pode superar o saldo pendente.' });
@@ -269,7 +297,7 @@ function PaymentFormContent({ debtId }: { debtId: string }) {
       />
       <PaymentForm
         control={control}
-        disabled={isSaving}
+        disabled={formDisabled}
         errors={errors}
         onPayFull={() => setValue('amountCents', debt.summary.pendingCents, { shouldDirty: true })}
         pendingCents={debt.summary.pendingCents}
@@ -279,37 +307,37 @@ function PaymentFormContent({ debtId }: { debtId: string }) {
         <Pressable
           accessibilityLabel="Revisar pagamento"
           accessibilityRole="button"
-          accessibilityState={{ disabled: !canReview || isSaving }}
-          disabled={!canReview || isSaving}
+          accessibilityState={{ busy: isPreparingPix, disabled: !canReview || formDisabled }}
+          disabled={!canReview || formDisabled}
           onPress={() => void prepareConfirmation()}
           style={styles.reviewButton}
         >
           <View style={styles.reviewButtonContent}>
-            <Text style={styles.reviewButtonLabel}>Revisar pagamento</Text>
-            <ChevronRight color="#FFFFFF" size={18} strokeWidth={2.2} />
+            <Text style={styles.reviewButtonLabel}>
+              {isPreparingPix ? 'Preparando Pix…' : 'Revisar pagamento'}
+            </Text>
+            {!isPreparingPix ? <ChevronRight color="#FFFFFF" size={18} strokeWidth={2.2} /> : null}
           </View>
         </Pressable>
         <Button
-          disabled={isSaving}
+          disabled={formDisabled}
           fullWidth
           label="Cancelar"
           onPress={requestLeave}
           variant="outline"
         />
       </View>
-      <ConfirmDialog
-        confirmLabel="Confirmar pagamento"
-        description={
-          confirmation
-            ? `${formatBRLCents(confirmation.amountCents)} via ${PAYMENT_METHOD_LABELS[confirmation.paymentMethod]}. O saldo ficará em ${formatBRLCents(confirmedRemaining ?? 0)}.`
-            : ''
-        }
-        loading={isSaving}
-        onCancel={() => setConfirmation(null)}
-        onConfirm={() => void confirmPayment()}
-        title="Registrar este pagamento?"
-        visible={confirmation !== null}
-      />
+      {confirmation ? (
+        <PaymentConfirmationDialog
+          amountCents={confirmation.amountCents}
+          loading={isSaving}
+          onCancel={() => setConfirmation(null)}
+          onConfirm={() => void confirmPayment()}
+          paymentMethod={confirmation.paymentMethod}
+          remainingCents={confirmedRemaining ?? 0}
+          visible
+        />
+      ) : null}
     </Screen>
   );
 }
