@@ -1,7 +1,7 @@
-import type { CustomerRow, VehicleRow } from '@/database/schema';
+import type { CustomerRow } from '@/database/schema';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { History } from 'lucide-react-native';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 
 import { RouteState } from '@/components/layouts/RouteState';
@@ -25,7 +25,6 @@ import type {
   FinancialHistoryMovementFilter,
   FinancialHistoryPeriodFilter,
 } from '@/features/customers/domain/customerTypes';
-import { formatVehicleLabel } from '@/features/debts/domain/debtUtils';
 import { useDatabase } from '@/hooks/useDatabase';
 import { getCivilDate } from '@/utils/date';
 import { getRouteId } from '@/utils/routes';
@@ -70,11 +69,9 @@ function CustomerHistoryContent({ customerId }: { customerId: string }) {
   const { workspace, repositories } = useDatabase();
   const [customer, setCustomer] = useState<CustomerRow | null>(null);
   const [summary, setSummary] = useState<CustomerHistorySummary | null>(null);
-  const [vehicles, setVehicles] = useState<VehicleRow[]>([]);
   const [events, setEvents] = useState<FinancialHistoryEvent[]>([]);
   const [movement, setMovement] = useState<FinancialHistoryMovementFilter>('all');
   const [period, setPeriod] = useState<FinancialHistoryPeriodFilter>('all');
-  const [vehicleId, setVehicleId] = useState('');
   const [contextStatus, setContextStatus] = useState<'loading' | 'ready' | 'missing' | 'error'>(
     'loading',
   );
@@ -97,18 +94,14 @@ function CustomerHistoryContent({ customerId }: { customerId: string }) {
         setContextStatus('missing');
         return;
       }
-      const [financial, customerVehicles] = await Promise.all([
-        repositories.customerHistory.getSummary(
-          workspace.id,
-          customerId,
-          getCivilDate(new Date(), workspace.timezone),
-        ),
-        repositories.vehicles.listByCustomer(workspace.id, customerId, { status: 'all' }),
-      ]);
+      const financial = await repositories.customerHistory.getSummary(
+        workspace.id,
+        customerId,
+        getCivilDate(new Date(), workspace.timezone),
+      );
       if (contextVersion.current !== version) return;
       setCustomer(record);
       setSummary(financial);
-      setVehicles(customerVehicles);
       setContextStatus('ready');
     } catch {
       if (contextVersion.current === version) setContextStatus('error');
@@ -117,7 +110,6 @@ function CustomerHistoryContent({ customerId }: { customerId: string }) {
     customerId,
     repositories.customerHistory,
     repositories.customers,
-    repositories.vehicles,
     workspace.id,
     workspace.timezone,
   ]);
@@ -142,7 +134,6 @@ function CustomerHistoryContent({ customerId }: { customerId: string }) {
         if (!append) rangeRef.current = range;
         const rows = await repositories.customerHistory.listEvents(workspace.id, customerId, {
           movement,
-          vehicleId: vehicleId || undefined,
           ...range,
           limit: PAGE_SIZE,
           offset: nextOffset,
@@ -161,7 +152,7 @@ function CustomerHistoryContent({ customerId }: { customerId: string }) {
         }
       }
     },
-    [customerId, movement, period, repositories.customerHistory, vehicleId, workspace.id],
+    [customerId, movement, period, repositories.customerHistory, workspace.id],
   );
 
   useFocusEffect(
@@ -180,20 +171,6 @@ function CustomerHistoryContent({ customerId }: { customerId: string }) {
         eventsVersion.current += 1;
       };
     }, [loadEvents]),
-  );
-
-  const vehicleOptions = useMemo(
-    () =>
-      vehicles.map((vehicle) => ({
-        id: vehicle.id,
-        label:
-          formatVehicleLabel({
-            brand: vehicle.brand,
-            model: vehicle.model,
-            plate: vehicle.plate,
-          }) ?? `${vehicle.brand} ${vehicle.model}`,
-      })),
-    [vehicles],
   );
 
   if (contextStatus === 'loading') {
@@ -260,7 +237,6 @@ function CustomerHistoryContent({ customerId }: { customerId: string }) {
                   onPress: () => {
                     setMovement('all');
                     setPeriod('all');
-                    setVehicleId('');
                   },
                 }}
                 description="Nenhum evento registrado corresponde aos filtros selecionados."
@@ -326,28 +302,6 @@ function CustomerHistoryContent({ customerId }: { customerId: string }) {
                       onPress={() => setMovement(option.value)}
                       size="sm"
                       variant={movement === option.value ? 'secondary' : 'outline'}
-                    />
-                  ))}
-                </ScrollView>
-                <AppText variant="label">Veículo</AppText>
-                <ScrollView
-                  contentContainerStyle={styles.filters}
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                >
-                  <Button
-                    label="Todos"
-                    onPress={() => setVehicleId('')}
-                    size="sm"
-                    variant={!vehicleId ? 'secondary' : 'outline'}
-                  />
-                  {vehicleOptions.map((vehicle) => (
-                    <Button
-                      key={vehicle.id}
-                      label={vehicle.label}
-                      onPress={() => setVehicleId(vehicle.id)}
-                      size="sm"
-                      variant={vehicleId === vehicle.id ? 'secondary' : 'outline'}
                     />
                   ))}
                 </ScrollView>

@@ -74,7 +74,6 @@ export function DebtsScreen() {
   );
   const [filterOptions, setFilterOptions] = useState<GlobalSearchFilterOptions>({
     customers: [],
-    vehicles: [],
   });
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -114,7 +113,7 @@ export function DebtsScreen() {
     useCallback(() => {
       void repositories.globalSearch
         .listFilterOptions(workspace.id)
-        .then(setFilterOptions, () => setFilterOptions({ customers: [], vehicles: [] }));
+        .then(setFilterOptions, () => setFilterOptions({ customers: [] }));
       void load();
       return () => {
         requestVersion.current += 1;
@@ -159,7 +158,7 @@ export function DebtsScreen() {
       </View>
       <SearchInput
         onChangeText={setSearch}
-        placeholder="Buscar cliente, descrição ou placa..."
+        placeholder="Buscar cliente ou descrição..."
         value={search}
       />
       <ScrollView
@@ -249,7 +248,7 @@ export function DebtsScreen() {
                   }
                   description={
                     search.trim()
-                      ? 'Tente pesquisar outro cliente, serviço ou placa.'
+                      ? 'Tente pesquisar outro cliente ou serviço.'
                       : filter === 'all'
                         ? 'Cadastre o primeiro fiado para acompanhar o saldo da oficina.'
                         : 'Altere o filtro para consultar outras situações.'

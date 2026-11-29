@@ -8,7 +8,7 @@ Os acessos estão nos detalhes do pagamento, no histórico do fiado e na linha d
 
 ## Conteúdo e identificação
 
-O documento contém oficina, identificador `FM-<UUID do pagamento>`, cliente, veículo e placa quando existentes, serviço, valor original disponível, valor e método do pagamento, data do recebimento, situação e emissão. O fundo do PDF é claro, o layout é adequado a A4 e textos extensos podem quebrar linha e página.
+O documento contém oficina, identificador `FM-<UUID do pagamento>`, cliente, serviço, valor original disponível, valor e método do pagamento, data do recebimento, situação e emissão. O fundo do PDF é claro, o layout é adequado a A4 e textos extensos podem quebrar linha e página.
 
 O identificador deriva do pagamento e não muda em reemissões. Pagamentos estornados recebem aviso explícito. O documento se identifica como comprovante de pagamento e informa que não é nota fiscal.
 

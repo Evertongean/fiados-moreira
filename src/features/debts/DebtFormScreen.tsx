@@ -2,12 +2,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { ReceiptText, Save } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { Alert as NativeAlert, BackHandler, StyleSheet, View } from 'react-native';
 
 import { RouteState } from '@/components/layouts/RouteState';
 import { Button, EmptyState, Header, LoadingState, Screen, useToast } from '@/components/ui';
-import type { CustomerRow, VehicleRow } from '@/database/schema';
+import type { CustomerRow } from '@/database/schema';
 import { DebtCustomerSelection } from '@/features/debts/components/DebtCustomerSelection';
 import { DebtForm } from '@/features/debts/components/DebtForm';
 import {
@@ -28,7 +28,6 @@ export interface DebtFormScreenProps {
   mode: 'create' | 'edit';
   debtId?: string;
   initialCustomerId?: string;
-  initialVehicleId?: string;
 }
 
 type CreateStep = 'selectCustomer' | 'debt';
@@ -38,27 +37,19 @@ function friendlyError(error: unknown): string {
   const code = typeof error === 'object' && error && 'code' in error ? String(error.code) : '';
   if (code === 'CUSTOMER_ARCHIVED') return 'Restaure o cliente antes de registrar um fiado.';
   if (code === 'CUSTOMER_VALIDATION_ERROR') return 'Revise os dados do cliente.';
-  if (code === 'VEHICLE_ARCHIVED') return 'O veículo selecionado está arquivado.';
-  if (code === 'CONSTRAINT_VIOLATION') return 'O veículo selecionado não pertence ao cliente.';
   if (code === 'INVALID_AMOUNT') return 'O valor não pode ser menor que o total já pago.';
   if (code === 'DEBT_CANCELED') return 'Fiados cancelados não podem ser editados.';
   if (code === 'IDEMPOTENCY_CONFLICT') return 'Esta tentativa já foi concluída com outros dados.';
   return 'Não foi possível salvar o fiado. Tente novamente.';
 }
 
-export function DebtFormScreen({
-  mode,
-  debtId,
-  initialCustomerId,
-  initialVehicleId,
-}: DebtFormScreenProps) {
+export function DebtFormScreen({ mode, debtId, initialCustomerId }: DebtFormScreenProps) {
   const router = useRouter();
   const { showToast } = useToast();
   const { workspace, repositories, services } = useDatabase();
   const [operationId] = useState(createUuid);
   const [newCustomerId] = useState(createUuid);
   const [customers, setCustomers] = useState<CustomerRow[]>([]);
-  const [vehicles, setVehicles] = useState<VehicleRow[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
   const [isSaving, setIsSaving] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -69,7 +60,6 @@ export function DebtFormScreen({
   const [customerSource, setCustomerSource] = useState<CustomerSource>(
     initialCustomerId ? 'existing' : null,
   );
-  const initializedCustomer = useRef('');
   const handledCustomerCompletion = useRef(0);
   const newCustomerDraft = useNewDebtDraftStore((state) => state.customer);
   const customerCompletionVersion = useNewDebtDraftStore(
@@ -78,7 +68,6 @@ export function DebtFormScreen({
   const resetNewDebtDraft = useNewDebtDraftStore((state) => state.reset);
   const {
     control,
-    getValues,
     handleSubmit,
     reset,
     setValue,
@@ -87,7 +76,6 @@ export function DebtFormScreen({
     defaultValues: {
       customerId: '',
       customer: { name: '', phone: '', address: '' },
-      vehicleId: '',
       description: '',
       totalCents: null,
       serviceDate: formatCivilDate(getCivilDate(new Date(), workspace.timezone)) ?? '',
@@ -97,8 +85,6 @@ export function DebtFormScreen({
     mode: 'onBlur',
     resolver: zodResolver(debtFormSchema),
   });
-  const selectedCustomerId = useWatch({ control, name: 'customerId' });
-
   const leave = () => {
     if (!isEdit) resetNewDebtDraft();
     if (router.canGoBack()) router.back();
@@ -131,7 +117,6 @@ export function DebtFormScreen({
     handledCustomerCompletion.current = customerCompletionVersion;
     setValue('customerId', '', { shouldDirty: true, shouldValidate: true });
     setValue('customer', newCustomerDraft, { shouldDirty: true, shouldValidate: true });
-    setValue('vehicleId', '', { shouldDirty: true });
     setCustomerSource('new');
     setCreateStep('debt');
   }, [customerCompletionVersion, isEdit, newCustomerDraft, setValue]);
@@ -165,7 +150,6 @@ export function DebtFormScreen({
           }
           if (!active) return;
           setCustomers([owner]);
-          initializedCustomer.current = owner.id;
           setCustomerSource('existing');
           reset({
             customerId: owner.id,
@@ -174,7 +158,6 @@ export function DebtFormScreen({
               phone: owner.whatsapp ?? owner.phone ?? '',
               address: owner.address ?? '',
             },
-            vehicleId: debt.vehicleId ?? '',
             description: debt.description,
             totalCents: debt.totalCents,
             serviceDate: formatCivilDate(debt.serviceDate) ?? '',
@@ -192,7 +175,6 @@ export function DebtFormScreen({
         setCustomers(activeCustomers);
         const preferredCustomer = activeCustomers.find((item) => item.id === initialCustomerId);
         const preferred = preferredCustomer?.id ?? '';
-        initializedCustomer.current = preferred ?? '';
         setCustomerSource(preferred ? 'existing' : null);
         setCreateStep(preferred ? 'debt' : 'selectCustomer');
         reset({
@@ -204,7 +186,6 @@ export function DebtFormScreen({
                 address: preferredCustomer.address ?? '',
               }
             : { name: '', phone: '', address: '' },
-          vehicleId: preferred ? (initialVehicleId ?? '') : '',
           description: '',
           totalCents: null,
           serviceDate: formatCivilDate(getCivilDate(new Date(), workspace.timezone)) ?? '',
@@ -222,7 +203,6 @@ export function DebtFormScreen({
   }, [
     debtId,
     initialCustomerId,
-    initialVehicleId,
     isEdit,
     loadAttempt,
     repositories.customers,
@@ -231,31 +211,6 @@ export function DebtFormScreen({
     workspace.id,
     workspace.timezone,
   ]);
-
-  useEffect(() => {
-    let active = true;
-    if (!selectedCustomerId) {
-      return;
-    }
-    void repositories.vehicles
-      .listByCustomer(workspace.id, selectedCustomerId, { status: isEdit ? 'all' : 'active' })
-      .then((rows) => {
-        if (!active) return;
-        setVehicles(rows);
-        const currentVehicleId = getValues('vehicleId');
-        if (currentVehicleId && !rows.some((vehicle) => vehicle.id === currentVehicleId)) {
-          setValue('vehicleId', '', { shouldDirty: true });
-        }
-        if (initializedCustomer.current && initializedCustomer.current !== selectedCustomerId) {
-          setValue('vehicleId', '', { shouldDirty: true });
-        }
-        initializedCustomer.current = selectedCustomerId;
-      })
-      .catch(() => active && setStatus('error'));
-    return () => {
-      active = false;
-    };
-  }, [getValues, isEdit, repositories.vehicles, selectedCustomerId, setValue, workspace.id]);
 
   const selectCustomer = (customer: CustomerRow) => {
     setValue('customerId', customer.id, { shouldDirty: true, shouldValidate: true });
@@ -268,7 +223,6 @@ export function DebtFormScreen({
       },
       { shouldDirty: true, shouldValidate: true },
     );
-    setValue('vehicleId', '', { shouldDirty: true });
     setCustomerSource('existing');
     setCreateStep('debt');
   };
@@ -278,7 +232,6 @@ export function DebtFormScreen({
     const dueDate = values.dueDate.trim() ? parseCivilDate(values.dueDate) : null;
     if (!serviceDate || (values.dueDate.trim() && !dueDate) || values.totalCents === null) return;
     const debtInput: CreateDebtWithoutCustomerInput = {
-      vehicleId: values.vehicleId || null,
       description: values.description,
       totalCents: values.totalCents,
       serviceDate,
@@ -292,7 +245,6 @@ export function DebtFormScreen({
             workspace.id,
             debtId as string,
             {
-              vehicleId: debtInput.vehicleId,
               description: debtInput.description,
               totalCents: debtInput.totalCents,
               serviceDate: debtInput.serviceDate,
@@ -408,7 +360,6 @@ export function DebtFormScreen({
         onChangeCustomer={
           !isEdit && !initialCustomerId && customerSource ? returnToCustomerSelection : undefined
         }
-        vehicles={vehicles}
       />
       <View style={styles.actions}>
         <Button

@@ -32,7 +32,7 @@ Nenhuma migration foi necessária: os campos e índices da tabela `customers` cr
 - `/customers/[id]/edit`: edição com o mesmo formulário e preservação de UUID, criação e vínculos.
 - `/customers/[id]/history`: resumo atual, filtros e linha do tempo paginada de fiados, pagamentos, estornos, alterações e cancelamentos.
 
-Veículos e fiados são listados no perfil. O Prompt 08 habilitou o registro de pagamento: havendo um fiado aberto, ele é selecionado diretamente; havendo vários, o usuário escolhe qual dívida receberá o valor.
+Os fiados são listados no perfil. O Prompt 08 habilitou o registro de pagamento: havendo um fiado aberto, ele é selecionado diretamente; havendo vários, o usuário escolhe qual dívida receberá o valor.
 
 A antiga rota `/customers` deixou de compor a navegação inferior. Em `/debts/new`, o usuário pode pesquisar clientes ativos por nome ou telefone; a seleção preenche os dados cadastrados. Quando nenhum cliente é selecionado, nome, telefone/WhatsApp e endereço são persistidos junto com o primeiro fiado em uma única transação. As rotas de detalhes, edição e histórico permanecem para preservar o gerenciamento contextual e todos os vínculos existentes.
 
@@ -79,7 +79,7 @@ Arquivar define `archived_at`; restaurar remove esse valor. Não existe exclusã
 1. verificam existência e workspace;
 2. validam o estado atual;
 3. executam alteração e auditoria na mesma transação `BEGIN IMMEDIATE`;
-4. preservam clientes, veículos, fiados, pagamentos e histórico;
+4. preservam clientes, fiados, pagamentos e histórico;
 5. atualizam as telas ao concluir.
 
 O serviço bloqueia arquivamento quando o saldo líquido de fiados não cancelados é positivo. O cálculo agrega fiados e somente pagamentos não estornados, na mesma transação da decisão. Assim, uma dívida não desaparece da lista ativa nem dos futuros relatórios por arquivamento.
@@ -90,7 +90,7 @@ O serviço bloqueia arquivamento quando o saldo líquido de fiados não cancelad
 
 O perfil consulta uma agregação SQLite com total dos fiados não cancelados, total líquido recebido, saldo, valor em atraso, quantidades em aberto/quitada e último pagamento válido. Pagamentos estornados não entram no líquido; fiados cancelados não compõem saldo ou totais atuais.
 
-O histórico usa as tabelas financeiras para pagamentos/estornos e auditorias de fiados para criação, alteração e cancelamento. Filtros de período, veículo e tipo afetam somente a linha do tempo, nunca o resumo atual.
+O histórico usa as tabelas financeiras para pagamentos/estornos e auditorias de fiados para criação, alteração e cancelamento. Filtros de período e tipo afetam somente a linha do tempo, nunca o resumo atual.
 
 ## Auditoria
 
@@ -135,4 +135,4 @@ Os testes SQLite usam `node:sqlite`, banco isolado e o SQL versionado real. Eles
 - Não há autenticação, criptografia do arquivo, backup, sync ou Supabase.
 - Testes manuais Android/iOS, TalkBack/VoiceOver e telas pequenas continuam pendentes.
 - A busca em memória deve ser medida antes de volumes muito altos.
-- Veículos, fiados, pagamentos, histórico consolidado e dashboard estão conectados pelos Prompts 06 a 10. Relatórios gerais permanecem em etapa posterior.
+- Fiados, pagamentos, histórico consolidado e dashboard estão conectados. Relatórios gerais permanecem em etapa posterior.

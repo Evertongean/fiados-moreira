@@ -13,7 +13,6 @@ import { DebtService } from '@/features/debts/services/DebtService';
 import { PaymentReceiptService } from '@/features/payments/services/PaymentReceiptService';
 import { PaymentReversalService } from '@/features/payments/services/PaymentReversalService';
 import { PaymentService } from '@/features/payments/services/PaymentService';
-import { VehicleService } from '@/features/vehicles/services/VehicleService';
 
 import { createTestDatabase } from '../database/createTestDatabase';
 
@@ -23,29 +22,18 @@ async function receiptFixture() {
   const customer = await new CustomerRepository(database).create(workspace.id, {
     name: 'João & Filhos',
   });
-  const vehicle = await new VehicleService(database).create(workspace.id, {
-    customerId: customer.id,
-    type: 'car',
-    brand: 'Chevrolet',
-    model: 'Onix',
-    year: 2024,
-    plate: 'ABC1D23',
-    color: 'Prata',
-    notes: null,
-  });
   const debt = await new DebtService(database).create(workspace.id, {
     customerId: customer.id,
-    vehicleId: vehicle.id,
     description: 'Troca de óleo & filtro',
     totalCents: 10_000,
     serviceDate: '2026-11-20',
   });
-  return { database, workspace, customer, vehicle, debt };
+  return { database, workspace, customer, debt };
 }
 
 describe('payment receipts', () => {
   it('recovers stable partial and total payment snapshots without using the current balance', async () => {
-    const { database, workspace, customer, vehicle, debt } = await receiptFixture();
+    const { database, workspace, customer, debt } = await receiptFixture();
     const service = new PaymentService(database);
     const first = await service.register(workspace.id, {
       operationId: randomUUID(),
@@ -65,7 +53,6 @@ describe('payment receipts', () => {
 
     await expect(repository.findReceiptDetails(workspace.id, first.id)).resolves.toMatchObject({
       customerId: customer.id,
-      vehiclePlate: vehicle.plate,
       workshopName: 'Oficina Moreira',
       originalDebtCents: 10_000,
       debtTotalAtPaymentCents: 10_000,
@@ -139,9 +126,6 @@ describe('payment receipts', () => {
       debtTotalAtPaymentCents: null,
       totalPaidAtPaymentCents: null,
       remainingAtPaymentCents: null,
-      vehicleBrand: null,
-      vehicleModel: null,
-      vehiclePlate: null,
     };
 
     const html = buildPaymentReceiptHtml(
@@ -181,9 +165,6 @@ describe('payment receipts', () => {
       remainingAtPaymentCents: 0,
       reversalId: null,
       reversedAt: null,
-      vehicleBrand: null,
-      vehicleModel: null,
-      vehiclePlate: null,
     } as PaymentReceiptDetails;
 
     const generated = await service.generate(

@@ -38,6 +38,7 @@ As migrations são:
 
 - `20261127000100_initial_schema.sql`: entidades, FKs compostas, constraints, índices e timestamps;
 - `20261127000200_security_and_financial_rpc.sql`: RLS, privilégios mínimos e RPCs auditadas/idempotentes.
+- `20261128000100_remove_vehicle_module.sql`: remove o vínculo de fiados com veículos e revoga o acesso à tabela legada preservada.
 
 As tipagens em `src/services/supabase/database.types.ts` espelham a migration versionada para permitir compilação sem servidor. Depois de aplicar qualquer alteração no ambiente local, regenere-as com `npm run supabase:types` e revise o diff.
 
@@ -47,7 +48,6 @@ As tipagens em `src/services/supabase/database.types.ts` espelham a migration ve
 | --------------------- | ---------------------------------- | ------------------------------------------------------------------------------ |
 | `workspaces`          | `workspaces` + `workspace_members` | O remoto vincula oficinas a `auth.users` e papéis `owner`, `admin` e `member`. |
 | `customers`           | `customers`                        | UUIDs e exclusão lógica são preservados.                                       |
-| `vehicles`            | `vehicles`                         | FK composta mantém veículo, cliente e workspace consistentes.                  |
 | `debts`               | `debts`                            | Centavos, vencimento civil e cancelamento são preservados.                     |
 | `payments`            | `payments`                         | Operação única por workspace e escrita somente via RPC.                        |
 | `payment_reversals`   | `payment_reversals`                | Um estorno integral por pagamento e escrita somente via RPC.                   |
@@ -74,7 +74,7 @@ Todas as tabelas públicas têm RLS. Usuários anônimos não recebem privilégi
 - preservam pagamentos/estornos, sem exclusão física;
 - usam `SECURITY DEFINER` com `search_path` vazio e execução concedida apenas a `authenticated`.
 
-O primeiro workspace é criado por `create_workspace`; alterações de membros usam a RPC dedicada. Clientes, veículos, lembretes, configurações e tentativas de cobrança continuam protegidos por RLS e FKs. O desenho poderá receber RPCs auditadas adicionais antes da sincronização, conforme o contrato final do Prompt 19.
+O primeiro workspace é criado por `create_workspace`; alterações de membros usam a RPC dedicada. Clientes, lembretes, configurações e tentativas de cobrança continuam protegidos por RLS e FKs. A tabela legada `vehicles` permanece sem privilégios ou políticas para preservar dados já armazenados sem mantê-la como entidade ativa. O desenho poderá receber RPCs auditadas adicionais antes da sincronização, conforme o contrato final do Prompt 19.
 
 ## Testes e limites
 

@@ -15,42 +15,36 @@ import type {
 } from '@/features/debts/domain/debtTypes';
 import { normalizeDebtSearch } from '@/features/debts/domain/debtUtils';
 import { calculateDebtStatus } from '@/features/debts/domain/status';
-import { normalizeBrazilianPlate } from '@/utils/plate';
 import { createUuid } from '@/utils/uuid';
 import { getCivilDate } from '@/utils/date';
 
 const SELECT = `select id, workspace_id as workspaceId, customer_id as customerId,
-  vehicle_id as vehicleId, description, total_cents as totalCents, service_date as serviceDate,
+  description, total_cents as totalCents, service_date as serviceDate,
   due_date as dueDate, notes, canceled_at as canceledAt,
   cancellation_reason as cancellationReason, created_at as createdAt, updated_at as updatedAt
   from debts`;
 
 interface DebtOverviewRow extends DebtRow {
   customerName: string;
-  vehicleBrand: string | null;
-  vehicleModel: string | null;
-  vehiclePlate: string | null;
   grossPaidCents: number;
   reversedCents: number;
 }
 
 const OVERVIEW_SELECT = `select d.id, d.workspace_id as workspaceId,
-  d.customer_id as customerId, d.vehicle_id as vehicleId, d.description,
+  d.customer_id as customerId, d.description,
   d.total_cents as totalCents, d.service_date as serviceDate, d.due_date as dueDate,
   d.notes, d.canceled_at as canceledAt, d.cancellation_reason as cancellationReason,
   d.created_at as createdAt, d.updated_at as updatedAt, c.name as customerName,
-  v.brand as vehicleBrand, v.model as vehicleModel, v.plate as vehiclePlate,
   coalesce(sum(p.amount_cents), 0) as grossPaidCents,
   coalesce(sum(case when r.id is not null then p.amount_cents else 0 end), 0) as reversedCents
   from debts d
   inner join customers c on c.workspace_id = d.workspace_id and c.id = d.customer_id
-  left join vehicles v on v.workspace_id = d.workspace_id and v.id = d.vehicle_id
   left join payments p on p.workspace_id = d.workspace_id and p.debt_id = d.id
   left join payment_reversals r on r.workspace_id = p.workspace_id and r.payment_id = p.id`;
 
-const OVERVIEW_GROUP = `group by d.id, d.workspace_id, d.customer_id, d.vehicle_id,
+const OVERVIEW_GROUP = `group by d.id, d.workspace_id, d.customer_id,
   d.description, d.total_cents, d.service_date, d.due_date, d.notes, d.canceled_at,
-  d.cancellation_reason, d.created_at, d.updated_at, c.name, v.brand, v.model, v.plate`;
+  d.cancellation_reason, d.created_at, d.updated_at, c.name`;
 
 export class DebtRepository {
   constructor(private readonly executor: SqlExecutor) {}
@@ -64,14 +58,13 @@ export class DebtRepository {
       const now = new Date().toISOString();
       await this.executor.run(
         `insert into debts
-         (id, workspace_id, customer_id, vehicle_id, description, total_cents, service_date,
+         (id, workspace_id, customer_id, description, total_cents, service_date,
           due_date, notes, created_at, updated_at)
-         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           id,
           workspaceId,
           input.customerId,
-          input.vehicleId ?? null,
           input.description,
           input.totalCents,
           input.serviceDate,
@@ -121,28 +114,19 @@ export class DebtRepository {
       conditions.push('d.customer_id = ?');
       params.push(options.customerId);
     }
-    if (options.vehicleId) {
-      conditions.push('d.vehicle_id = ?');
-      params.push(options.vehicleId);
-    }
     const rows = await this.executor.all<DebtOverviewRow>(
       `${OVERVIEW_SELECT} where ${conditions.join(' and ')} ${OVERVIEW_GROUP}
        order by d.service_date desc, d.created_at desc`,
       params,
     );
     const query = normalizeDebtSearch(options.query ?? '');
-    const plateQuery = normalizeBrazilianPlate(options.query);
     const filter = options.filter ?? 'all';
     return rows
       .map((row) => this.toOverview(row, options.timezone, options.referenceDate))
       .filter((debt) => {
         if (query) {
-          const haystack = normalizeDebtSearch(
-            [debt.customerName, debt.description, debt.vehiclePlate ?? ''].join(' '),
-          );
-          const matchesText = haystack.includes(query);
-          const matchesPlate = Boolean(plateQuery && debt.vehiclePlate?.includes(plateQuery));
-          if (!matchesText && !matchesPlate) return false;
+          const haystack = normalizeDebtSearch([debt.customerName, debt.description].join(' '));
+          if (!haystack.includes(query)) return false;
         }
         let matchesStatus = true;
         if (filter === 'open') {
@@ -177,14 +161,6 @@ export class DebtRepository {
         return !options.endDate || Boolean(date && date <= options.endDate);
       })
       .sort((left, right) => sortDebtOverview(left, right, options.sort ?? 'newest'));
-  }
-
-  listByVehicle(
-    workspaceId: string,
-    vehicleId: string,
-    options: Omit<DebtListOptions, 'vehicleId'>,
-  ): Promise<DebtOverview[]> {
-    return this.listOverview(workspaceId, { ...options, vehicleId });
   }
 
   listByCustomer(workspaceId: string, customerId: string): Promise<DebtRow[]> {
@@ -230,7 +206,6 @@ export class DebtRepository {
     input: UpdateDebtInput,
   ): Promise<DebtRow> {
     const next = {
-      vehicleId: input.vehicleId === undefined ? current.vehicleId : input.vehicleId,
       description: input.description ?? current.description,
       totalCents: input.totalCents ?? current.totalCents,
       serviceDate: input.serviceDate ?? current.serviceDate,
@@ -238,10 +213,9 @@ export class DebtRepository {
       notes: input.notes === undefined ? current.notes : input.notes,
     };
     await this.executor.run(
-      `update debts set vehicle_id = ?, description = ?, total_cents = ?, service_date = ?,
+      `update debts set description = ?, total_cents = ?, service_date = ?,
        due_date = ?, notes = ?, updated_at = ? where workspace_id = ? and id = ?`,
       [
-        next.vehicleId ?? null,
         next.description,
         next.totalCents,
         next.serviceDate,

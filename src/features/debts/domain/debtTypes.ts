@@ -11,7 +11,6 @@ export interface DebtListOptions {
   timezone: string;
   referenceDate?: Date;
   customerId?: string;
-  vehicleId?: string;
   overdue?: 'all' | 'overdue' | 'not_overdue';
   dateField?: 'created' | 'due';
   startDate?: string;
@@ -24,9 +23,6 @@ export interface DebtListOptions {
 
 export interface DebtOverview extends DebtRow {
   customerName: string;
-  vehicleBrand: string | null;
-  vehicleModel: string | null;
-  vehiclePlate: string | null;
   summary: DebtFinancialSummary;
   status: DebtStatusResult;
 }

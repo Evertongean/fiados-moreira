@@ -1,19 +1,17 @@
-import type { CustomerRow, VehicleRow } from '@/database/schema';
+import type { CustomerRow } from '@/database/schema';
 import type { Control, FieldErrors } from 'react-hook-form';
 import { Controller, useWatch } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Button, Card, CurrencyInput, Input, RadioGroup, TextArea } from '@/components/ui';
+import { AppText, Button, Card, CurrencyInput, Input, TextArea } from '@/components/ui';
 import type { DebtFormValues } from '@/features/debts/domain/debtSchemas';
 import { maskCivilDateInput } from '@/features/debts/domain/debtUtils';
 import { formatBrazilianPhone } from '@/utils/phone';
-import { formatBrazilianPlate } from '@/utils/plate';
 
 export interface DebtFormProps {
   control: Control<DebtFormValues>;
   errors: FieldErrors<DebtFormValues>;
   customers: CustomerRow[];
-  vehicles: VehicleRow[];
   customerLocked?: boolean;
   disabled?: boolean;
   onChangeCustomer?: () => void;
@@ -23,7 +21,6 @@ export function DebtForm({
   control,
   errors,
   customers,
-  vehicles,
   customerLocked = false,
   disabled = false,
   onChangeCustomer,
@@ -31,7 +28,6 @@ export function DebtForm({
   const customerId = useWatch({ control, name: 'customerId' });
   const customerDraft = useWatch({ control, name: 'customer' });
   const selectedCustomer = customers.find((customer) => customer.id === customerId);
-  const customerVehicles = vehicles.filter((vehicle) => vehicle.customerId === customerId);
   const customerName = selectedCustomer?.name ?? customerDraft.name;
   const customerPhone = selectedCustomer
     ? formatBrazilianPhone(selectedCustomer.whatsapp ?? selectedCustomer.phone)
@@ -79,35 +75,6 @@ export function DebtForm({
           </Card>
         </View>
       </View>
-      {customerId ? (
-        <Controller
-          control={control}
-          name="vehicleId"
-          render={({ field }) => (
-            <View style={styles.field}>
-              <RadioGroup
-                label="Veículo (opcional)"
-                onValueChange={field.onChange}
-                options={[
-                  { value: '', label: 'Sem veículo', disabled },
-                  ...customerVehicles.map((vehicle) => ({
-                    value: vehicle.id,
-                    label: `${vehicle.brand} ${vehicle.model}${vehicle.plate ? ` · ${formatBrazilianPlate(vehicle.plate)}` : ''}`,
-                    description: vehicle.archivedAt ? 'Veículo arquivado' : undefined,
-                    disabled: disabled || Boolean(vehicle.archivedAt),
-                  })),
-                ]}
-                value={field.value}
-              />
-              {errors.vehicleId?.message ? (
-                <AppText color="destructive" variant="caption">
-                  {errors.vehicleId.message}
-                </AppText>
-              ) : null}
-            </View>
-          )}
-        />
-      ) : null}
       <View style={styles.section}>
         <AppText variant="h4">Dados do fiado</AppText>
         <Controller

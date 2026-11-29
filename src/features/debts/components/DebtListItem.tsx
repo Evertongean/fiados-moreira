@@ -1,21 +1,16 @@
-import { CalendarDays, Car, ChevronRight, UserRound } from 'lucide-react-native';
+import { CalendarDays, ChevronRight, UserRound } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { DebtStatusBadge } from '@/components/cards';
 import { AppText, Card } from '@/components/ui';
 import type { DebtOverview } from '@/features/debts/domain/debtTypes';
-import { formatCivilDate, formatVehicleLabel } from '@/features/debts/domain/debtUtils';
+import { formatCivilDate } from '@/features/debts/domain/debtUtils';
 import { toDebtBadgeStatus } from '@/features/debts/domain/status';
 import { useTheme } from '@/hooks/useTheme';
 import { formatBRLCents } from '@/utils/currency';
 
 export function DebtListItem({ debt, onPress }: { debt: DebtOverview; onPress: () => void }) {
   const { tokens } = useTheme();
-  const vehicle = formatVehicleLabel({
-    brand: debt.vehicleBrand,
-    model: debt.vehicleModel,
-    plate: debt.vehiclePlate,
-  });
   return (
     <Card
       accessibilityLabel={`Abrir fiado de ${debt.customerName}`}
@@ -37,14 +32,6 @@ export function DebtListItem({ debt, onPress }: { debt: DebtOverview; onPress: (
           </View>
           <ChevronRight color={tokens.colors.textMuted} size={20} />
         </View>
-        {vehicle ? (
-          <View style={styles.meta}>
-            <Car color={tokens.colors.textMuted} size={15} />
-            <AppText color="textMuted" numberOfLines={1} variant="caption">
-              {vehicle}
-            </AppText>
-          </View>
-        ) : null}
         <View style={styles.financial}>
           <View style={styles.amount}>
             <AppText color="textMuted" variant="caption">

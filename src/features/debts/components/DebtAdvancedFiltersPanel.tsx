@@ -10,7 +10,6 @@ import { useTheme } from '@/hooks/useTheme';
 export type DebtAdvancedFilters = Pick<
   DebtListOptions,
   | 'customerId'
-  | 'vehicleId'
   | 'overdue'
   | 'dateField'
   | 'startDate'
@@ -40,7 +39,6 @@ interface DebtAdvancedFiltersPanelProps {
 export function countDebtAdvancedFilters(filters: DebtAdvancedFilters): number {
   return [
     Boolean(filters.customerId),
-    Boolean(filters.vehicleId),
     filters.overdue !== 'all',
     filters.dateField !== 'created',
     Boolean(filters.startDate),
@@ -65,13 +63,6 @@ export function DebtAdvancedFiltersPanel({
     { value: undefined, label: 'Todos' },
     ...options.customers.map(({ id, name }) => ({ value: id, label: name })),
   ];
-  const vehicles = [
-    { value: undefined, label: 'Todos' },
-    ...options.vehicles
-      .filter(({ customerId }) => !filters.customerId || customerId === filters.customerId)
-      .map(({ id, label }) => ({ value: id, label })),
-  ];
-
   return (
     <Modal
       animationType="slide"
@@ -102,15 +93,9 @@ export function DebtAdvancedFiltersPanel({
             />
             <ChoiceRow
               label="Cliente"
-              onChange={(customerId) => onChange({ ...filters, customerId, vehicleId: undefined })}
+              onChange={(customerId) => onChange({ ...filters, customerId })}
               options={customers}
               value={filters.customerId}
-            />
-            <ChoiceRow
-              label="Veículo"
-              onChange={(vehicleId) => onChange({ ...filters, vehicleId })}
-              options={vehicles}
-              value={filters.vehicleId}
             />
             <ChoiceRow
               label="Período por"

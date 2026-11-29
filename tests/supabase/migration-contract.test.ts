@@ -10,12 +10,15 @@ const securitySql = readFileSync(
   join(migrationsDirectory, '20261127000200_security_and_financial_rpc.sql'),
   'utf8',
 ).toLowerCase();
+const vehicleRemovalSql = readFileSync(
+  join(migrationsDirectory, '20261128000100_remove_vehicle_module.sql'),
+  'utf8',
+).toLowerCase();
 
 const remoteTables = [
   'workspaces',
   'workspace_members',
   'customers',
-  'vehicles',
   'debts',
   'payments',
   'payment_reversals',
@@ -32,6 +35,13 @@ describe('Supabase migration contract', () => {
     }
     expect(schemaSql).not.toContain('create table public.sync_queue');
     expect(schemaSql).not.toContain('notification_identifier');
+  });
+
+  it('keeps legacy vehicle rows inaccessible and removes the debt dependency', () => {
+    expect(vehicleRemovalSql).toContain('revoke all on public.vehicles from authenticated, anon');
+    expect(vehicleRemovalSql).toContain('drop column if exists vehicle_id');
+    expect(vehicleRemovalSql).not.toContain("'vehicleid'");
+    expect(vehicleRemovalSql).not.toContain('p_vehicle_id');
   });
 
   it('enables RLS and denies anonymous access on every exposed table', () => {

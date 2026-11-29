@@ -15,7 +15,7 @@ const mockRouter = {
 };
 const mockDebtRepository = { listOverview: jest.fn().mockResolvedValue([]) };
 const mockGlobalSearchRepository = {
-  listFilterOptions: jest.fn().mockResolvedValue({ customers: [], vehicles: [] }),
+  listFilterOptions: jest.fn().mockResolvedValue({ customers: [] }),
 };
 
 jest.mock('expo-router', () => ({

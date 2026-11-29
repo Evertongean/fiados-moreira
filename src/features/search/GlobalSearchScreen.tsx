@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Car, CircleDollarSign, Search, Users, Wallet } from 'lucide-react-native';
+import { CircleDollarSign, Search, Users, Wallet } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -27,23 +27,20 @@ import {
   PAYMENT_METHOD_LABELS,
   formatPaymentInstant,
 } from '@/features/payments/domain/paymentUtils';
-import { VEHICLE_TYPE_LABELS } from '@/features/vehicles/domain/vehicleUtils';
 import { useDatabase } from '@/hooks/useDatabase';
 import { useTheme } from '@/hooks/useTheme';
 import { formatBRLCents } from '@/utils/currency';
 import { formatCivilDate } from '@/utils/date';
 import { formatBrazilianPhone } from '@/utils/phone';
-import { formatBrazilianPlate } from '@/utils/plate';
 
 const EMPTY_RESULTS: GlobalSearchResults = {
   customers: [],
-  vehicles: [],
   debts: [],
   payments: [],
   total: 0,
   limited: false,
 };
-const EMPTY_OPTIONS: GlobalSearchFilterOptions = { customers: [], vehicles: [] };
+const EMPTY_OPTIONS: GlobalSearchFilterOptions = { customers: [] };
 
 export function GlobalSearchScreen() {
   const router = useRouter();
@@ -126,13 +123,13 @@ export function GlobalSearchScreen() {
     >
       <Header
         onBack={() => router.back()}
-        subtitle="Clientes, veículos, fiados e pagamentos"
+        subtitle="Clientes, fiados e pagamentos"
         title="Pesquisa global"
       />
       <SearchInput
         autoFocus
         onChangeText={setQuery}
-        placeholder="Pesquise nome, telefone, placa ou serviço..."
+        placeholder="Pesquise nome, telefone ou serviço..."
         value={query}
       />
       <View style={styles.toolbar}>
@@ -216,18 +213,6 @@ export function GlobalSearchScreen() {
                   router.push({ pathname: '/customers/[id]', params: { id: item.id } })
                 }
                 title={item.name}
-              />
-            ))}
-          </ResultSection>
-
-          <ResultSection count={results.vehicles.length} icon={Car} title="Veículos">
-            {results.vehicles.map((item) => (
-              <ResultCard
-                key={item.id}
-                badge={item.archivedAt ? 'Arquivado' : VEHICLE_TYPE_LABELS[item.type]}
-                detail={`${item.customerName}${item.plate ? ` · ${formatBrazilianPlate(item.plate)}` : ''}`}
-                onPress={() => router.push({ pathname: '/vehicles/[id]', params: { id: item.id } })}
-                title={`${item.brand} ${item.model}`}
               />
             ))}
           </ResultSection>

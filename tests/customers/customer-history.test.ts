@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 
 import { CustomerHistoryRepository } from '@/database/repositories/customer-history.repository';
 import { CustomerRepository } from '@/database/repositories/customer.repository';
-import { VehicleRepository } from '@/database/repositories/vehicle.repository';
 import { WorkspaceRepository } from '@/database/repositories/workspace.repository';
 import { getFinancialHistoryPeriod } from '@/features/customers/domain/customerHistoryUtils';
 import { CustomerService } from '@/features/customers/services/CustomerService';
@@ -18,24 +17,9 @@ async function fixture() {
   const customer = await new CustomerRepository(database).create(workspace.id, {
     name: 'Cliente Histórico',
   });
-  const vehicles = new VehicleRepository(database);
-  const firstVehicle = await vehicles.create(workspace.id, {
-    customerId: customer.id,
-    type: 'car',
-    brand: 'Fiat',
-    model: 'Uno',
-    plate: 'ABC1234',
-  });
-  const secondVehicle = await vehicles.create(workspace.id, {
-    customerId: customer.id,
-    type: 'motorcycle',
-    brand: 'Honda',
-    model: 'CG 160',
-  });
   const debts = new DebtService(database);
   const firstDebt = await debts.create(workspace.id, {
     customerId: customer.id,
-    vehicleId: firstVehicle.id,
     description: 'Revisão do motor',
     totalCents: 50_000,
     serviceDate: '2026-01-01',
@@ -43,7 +27,6 @@ async function fixture() {
   });
   const secondDebt = await debts.create(workspace.id, {
     customerId: customer.id,
-    vehicleId: secondVehicle.id,
     description: 'Troca de pneus',
     totalCents: 30_000,
     serviceDate: '2026-01-02',
@@ -91,8 +74,6 @@ async function fixture() {
     database,
     workspace,
     customer,
-    firstVehicle,
-    secondVehicle,
     firstDebt,
     secondDebt,
   };
@@ -147,8 +128,8 @@ describe('customer financial history', () => {
     database.close();
   });
 
-  it('filters by period, vehicle and movement type and paginates without overlap', async () => {
-    const { database, workspace, customer, firstVehicle } = await fixture();
+  it('filters by period and movement type and paginates without overlap', async () => {
+    const { database, workspace, customer } = await fixture();
     const repository = new CustomerHistoryRepository(database);
     const payments = await repository.listEvents(workspace.id, customer.id, {
       movement: 'payments',
@@ -157,12 +138,6 @@ describe('customer financial history', () => {
     });
     expect(payments).toHaveLength(2);
     expect(payments.every(({ type }) => type === 'payment_registered')).toBe(true);
-
-    const firstVehicleEvents = await repository.listEvents(workspace.id, customer.id, {
-      vehicleId: firstVehicle.id,
-    });
-    expect(firstVehicleEvents).toHaveLength(5);
-    expect(firstVehicleEvents.every(({ vehicleId }) => vehicleId === firstVehicle.id)).toBe(true);
 
     const canceled = await repository.listEvents(workspace.id, customer.id, {
       movement: 'cancellations',

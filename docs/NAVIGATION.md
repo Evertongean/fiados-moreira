@@ -8,7 +8,6 @@ A navegação do Fiados Moreira usa Expo Router com rotas em `src/app`, um `Stac
 Stack raiz
 ├── (tabs) — quatro seções principais, com estado preservado
 ├── customers — formulários, detalhes e histórico
-├── vehicles — formulários e detalhes
 ├── debts — formulários, detalhes e pagamento
 ├── payments — detalhes e comprovante
 ├── notifications — central de notificações
@@ -44,9 +43,6 @@ As tabs usam `backBehavior="history"`, cores dos tokens semânticos, área segur
 | Detalhes do cliente   | `/customers/[id]`         | Perfil, resumo, arquivo e restauração | Funcional       | Prompt 05                 |
 | Editar cliente        | `/customers/[id]/edit`    | Edição validada e auditada            | Funcional       | Prompt 05                 |
 | Histórico do cliente  | `/customers/[id]/history` | Resumo, filtros e linha do tempo      | Funcional       | Prompt 09                 |
-| Novo veículo          | `/vehicles/new`           | Cadastro validado vinculado a cliente | Funcional       | Prompt 06                 |
-| Detalhes do veículo   | `/vehicles/[id]`          | Dados, proprietário e arquivamento    | Funcional       | Prompt 06                 |
-| Editar veículo        | `/vehicles/[id]/edit`     | Edição preservando proprietário       | Funcional       | Prompt 06                 |
 | Fiados                | `/debts`                  | Pesquisa, filtros e listagem SQLite   | Funcional       | Prompt 07                 |
 | Novo fiado            | `/debts/new`              | Cadastro validado e auditado          | Funcional       | Prompt 07                 |
 | Cliente do novo fiado | `/debts/new-customer`     | Rascunho validado antes do lançamento | Funcional       | Prompt 07                 |
@@ -74,7 +70,7 @@ As tabs usam `backBehavior="history"`, cores dos tokens semânticos, área segur
 
 ## Rotas dinâmicas e parâmetros
 
-Rotas dinâmicas recebem apenas `id`. `getRouteId` aceita uma string simples com até 128 caracteres alfanuméricos, hífen ou sublinhado e rejeita arrays, caminhos, espaços, ausência e formatos inseguros. A criação de veículo pode receber somente `customerId` como preferência validada. A criação de fiado pode receber `customerId` e `vehicleId` validados para preencher vínculos vindos dos perfis. O pagamento recebe apenas o identificador do fiado e seus detalhes recebem apenas o identificador do pagamento; valores financeiros nunca viajam pela URL. A interface mostra um estado amigável em vez de lançar erro.
+Rotas dinâmicas recebem apenas `id`. `getRouteId` aceita uma string simples com até 128 caracteres alfanuméricos, hífen ou sublinhado e rejeita arrays, caminhos, espaços, ausência e formatos inseguros. A criação de fiado pode receber `customerId` validado para preencher o cliente vindo do perfil. O pagamento recebe apenas o identificador do fiado e seus detalhes recebem apenas o identificador do pagamento; valores financeiros nunca viajam pela URL. A interface mostra um estado amigável em vez de lançar erro.
 
 Com `experiments.typedRoutes` ativo no `app.json`, rotas estáticas usam literais tipados e rotas dinâmicas usam o formato `{ pathname, params }`. Os tipos são gerados pelo Expo CLI em `.expo/types` e não são versionados.
 
@@ -122,6 +118,4 @@ O Stack raiz concentra providers e será o ponto de composição para um futuro 
 
 O ícone e a splash screen usam o logotipo oficial em `assets/brand/logo-fiadosmoreira.png`. Mudanças nessa configuração nativa só aparecem em um novo development build ou build de produção; o Expo Go não representa integralmente essa configuração.
 
-Os formulários de cliente desabilitam o gesto de retorno e interceptam o botão físico Android quando há conteúdo alterado, oferecendo confirmação antes do descarte. Após criação ou edição confirmada no SQLite, a rota é substituída pelo perfil usando somente o UUID. Sem histórico de navegação, telas de cliente e veículo retornam para Fiados, pois Clientes não é mais uma aba.
-
-Os formulários de veículo seguem a mesma proteção contra descarte. O perfil do cliente abre `/vehicles/new` com apenas `customerId`; cadastro e edição confirmados substituem a rota pelos detalhes usando o UUID do veículo.
+Os formulários de cliente desabilitam o gesto de retorno e interceptam o botão físico Android quando há conteúdo alterado, oferecendo confirmação antes do descarte. Após criação ou edição confirmada no SQLite, a rota é substituída pelo perfil usando somente o UUID. Sem histórico de navegação, telas de cliente retornam para Fiados, pois Clientes não é mais uma aba.

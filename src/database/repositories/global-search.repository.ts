@@ -11,10 +11,8 @@ import type {
   GlobalSearchFilterOptions,
   GlobalSearchResults,
   PaymentSearchResult,
-  VehicleSearchResult,
 } from '@/features/search/domain/searchTypes';
 import { getCivilDate } from '@/utils/date';
-import { normalizeBrazilianPlate } from '@/utils/plate';
 
 const RESULT_LIMIT = 20;
 
@@ -32,7 +30,7 @@ export class GlobalSearchRepository {
     timezone: string,
     referenceDate = new Date(),
   ): Promise<GlobalSearchResults> {
-    const [customerRows, vehicleRows, debtRows, paymentRows] = await Promise.all([
+    const [customerRows, debtRows, paymentRows] = await Promise.all([
       new CustomerRepository(this.executor).listAdvanced(
         workspaceId,
         {
@@ -44,14 +42,12 @@ export class GlobalSearchRepository {
         timezone,
         referenceDate,
       ),
-      this.listVehicles(workspaceId),
       new DebtRepository(this.executor).listOverview(workspaceId, {
         query,
         filter: filters.debts.status,
         timezone,
         referenceDate,
         customerId: filters.debts.customerId,
-        vehicleId: filters.debts.vehicleId,
         overdue: filters.debts.overdue,
         dateField: filters.debts.dateField,
         startDate: filters.debts.startDate,
@@ -76,50 +72,25 @@ export class GlobalSearchRepository {
         overdueCents,
       }),
     );
-    const allVehicles = filterVehicles(vehicleRows, query, filters);
     const allDebts = debtRows.map(toDebtSearchResult);
     const allPayments = filterPayments(paymentRows, query, filters, timezone);
-    const total = allCustomers.length + allVehicles.length + allDebts.length + allPayments.length;
+    const total = allCustomers.length + allDebts.length + allPayments.length;
     return {
       customers: allCustomers.slice(0, RESULT_LIMIT),
-      vehicles: allVehicles.slice(0, RESULT_LIMIT),
       debts: allDebts.slice(0, RESULT_LIMIT),
       payments: allPayments.slice(0, RESULT_LIMIT),
       total,
-      limited: [allCustomers, allVehicles, allDebts, allPayments].some(
-        (rows) => rows.length > RESULT_LIMIT,
-      ),
+      limited: [allCustomers, allDebts, allPayments].some((rows) => rows.length > RESULT_LIMIT),
     };
   }
 
   async listFilterOptions(workspaceId: string): Promise<GlobalSearchFilterOptions> {
-    const [customers, vehicles] = await Promise.all([
-      this.executor.all<{ id: string; name: string }>(
-        `select id, name from customers
-         where workspace_id = ? and deleted_at is null order by name collate nocase`,
-        [workspaceId],
-      ),
-      this.executor.all<{ id: string; label: string; customerId: string }>(
-        `select id, brand || ' ' || model ||
-          case when plate is null then '' else ' · ' || plate end as label,
-          customer_id as customerId
-         from vehicles where workspace_id = ? and deleted_at is null
-         order by brand collate nocase, model collate nocase`,
-        [workspaceId],
-      ),
-    ]);
-    return { customers, vehicles };
-  }
-
-  private listVehicles(workspaceId: string): Promise<VehicleSearchResult[]> {
-    return this.executor.all<VehicleSearchResult>(
-      `select v.id, v.customer_id as customerId, c.name as customerName, v.type,
-        v.brand, v.model, v.plate, v.archived_at as archivedAt
-       from vehicles v inner join customers c
-         on c.workspace_id = v.workspace_id and c.id = v.customer_id
-       where v.workspace_id = ? and v.deleted_at is null`,
+    const customers = await this.executor.all<{ id: string; name: string }>(
+      `select id, name from customers
+       where workspace_id = ? and deleted_at is null order by name collate nocase`,
       [workspaceId],
     );
+    return { customers };
   }
 
   private async listPayments(workspaceId: string): Promise<PaymentSearchResult[]> {
@@ -140,44 +111,11 @@ export class GlobalSearchRepository {
   }
 }
 
-function filterVehicles(
-  rows: VehicleSearchResult[],
-  query: string,
-  filters: GlobalSearchFilters,
-): VehicleSearchResult[] {
-  const text = normalizeSearchText(query);
-  const plate = normalizeBrazilianPlate(query);
-  return rows
-    .filter((row) => {
-      const matchesQuery =
-        !text ||
-        normalizeSearchText(`${row.brand} ${row.model}`).includes(text) ||
-        Boolean(plate && row.plate?.includes(plate));
-      if (!matchesQuery) return false;
-      if (filters.vehicles.status === 'active' && row.archivedAt) return false;
-      if (filters.vehicles.status === 'archived' && !row.archivedAt) return false;
-      if (filters.vehicles.type !== 'all' && row.type !== filters.vehicles.type) return false;
-      return !filters.vehicles.customerId || row.customerId === filters.vehicles.customerId;
-    })
-    .sort((left, right) => {
-      const result = `${left.brand} ${left.model}`.localeCompare(
-        `${right.brand} ${right.model}`,
-        'pt-BR',
-        {
-          sensitivity: 'base',
-        },
-      );
-      return result || left.id.localeCompare(right.id);
-    });
-}
-
 function toDebtSearchResult(row: DebtOverview): DebtSearchResult {
   return {
     id: row.id,
     customerId: row.customerId,
     customerName: row.customerName,
-    vehicleId: row.vehicleId,
-    vehiclePlate: row.vehiclePlate,
     description: row.description,
     totalCents: row.totalCents,
     pendingCents: row.summary.pendingCents,

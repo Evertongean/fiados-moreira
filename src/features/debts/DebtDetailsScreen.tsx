@@ -3,7 +3,6 @@ import {
   Ban,
   BellPlus,
   CalendarDays,
-  Car,
   CircleDollarSign,
   Pencil,
   MessageCircle,
@@ -29,7 +28,7 @@ import {
   useToast,
 } from '@/components/ui';
 import type { DebtOverview, DebtPaymentDetails } from '@/features/debts/domain/debtTypes';
-import { formatCivilDate, formatVehicleLabel } from '@/features/debts/domain/debtUtils';
+import { formatCivilDate } from '@/features/debts/domain/debtUtils';
 import { toDebtBadgeStatus } from '@/features/debts/domain/status';
 import {
   formatPaymentInstant,
@@ -179,11 +178,6 @@ function DebtDetailsContent({ debtId }: { debtId: string }) {
     );
   }
 
-  const vehicleLabel = formatVehicleLabel({
-    brand: debt.vehicleBrand,
-    model: debt.vehicleModel,
-    plate: debt.vehiclePlate,
-  });
   const isCanceled = debt.status.financialStatus === 'canceled';
   const paymentTimeline = payments
     .flatMap((payment) => [
@@ -328,25 +322,6 @@ function DebtDetailsContent({ debtId }: { debtId: string }) {
             </View>
           </View>
         </Card>
-        {debt.vehicleId && vehicleLabel ? (
-          <Card
-            accessibilityLabel={`Abrir veículo ${vehicleLabel}`}
-            onPress={() =>
-              router.push({ pathname: '/vehicles/[id]', params: { id: debt.vehicleId as string } })
-            }
-            variant="outlined"
-          >
-            <View style={styles.linkRow}>
-              <Car color={tokens.colors.primary} size={22} />
-              <View style={styles.linkCopy}>
-                <AppText weight="semibold">{vehicleLabel}</AppText>
-                <AppText color="textMuted" variant="caption">
-                  Abrir perfil do veículo
-                </AppText>
-              </View>
-            </View>
-          </Card>
-        ) : null}
       </View>
 
       <View style={styles.section}>

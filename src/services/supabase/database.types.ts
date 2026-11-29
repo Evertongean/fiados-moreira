@@ -165,7 +165,6 @@ export type Database = {
           service_date: string;
           total_cents: number;
           updated_at: string;
-          vehicle_id: string | null;
           workspace_id: string;
         };
         ComputedFields: never;
@@ -181,7 +180,6 @@ export type Database = {
           service_date: string;
           total_cents: number;
           updated_at?: string;
-          vehicle_id?: string | null;
           workspace_id: string;
         };
         Update: {
@@ -196,7 +194,6 @@ export type Database = {
           service_date?: string;
           total_cents?: number;
           updated_at?: string;
-          vehicle_id?: string | null;
           workspace_id?: string;
         };
         Relationships: [
@@ -206,13 +203,6 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'customers';
             referencedColumns: ['workspace_id', 'id'];
-          },
-          {
-            foreignKeyName: 'debts_workspace_customer_vehicle_fk';
-            columns: ['workspace_id', 'customer_id', 'vehicle_id'];
-            isOneToOne: false;
-            referencedRelation: 'vehicles';
-            referencedColumns: ['workspace_id', 'customer_id', 'id'];
           },
           {
             foreignKeyName: 'debts_workspace_id_fkey';
@@ -406,73 +396,6 @@ export type Database = {
           },
         ];
       };
-      vehicles: {
-        Row: {
-          archived_at: string | null;
-          brand: string;
-          color: string | null;
-          created_at: string;
-          customer_id: string;
-          deleted_at: string | null;
-          id: string;
-          model: string;
-          notes: string | null;
-          plate: string | null;
-          type: string;
-          updated_at: string;
-          workspace_id: string;
-          year: number | null;
-        };
-        ComputedFields: never;
-        Insert: {
-          archived_at?: string | null;
-          brand: string;
-          color?: string | null;
-          created_at?: string;
-          customer_id: string;
-          deleted_at?: string | null;
-          id: string;
-          model: string;
-          notes?: string | null;
-          plate?: string | null;
-          type: string;
-          updated_at?: string;
-          workspace_id: string;
-          year?: number | null;
-        };
-        Update: {
-          archived_at?: string | null;
-          brand?: string;
-          color?: string | null;
-          created_at?: string;
-          customer_id?: string;
-          deleted_at?: string | null;
-          id?: string;
-          model?: string;
-          notes?: string | null;
-          plate?: string | null;
-          type?: string;
-          updated_at?: string;
-          workspace_id?: string;
-          year?: number | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'vehicles_workspace_customer_fk';
-            columns: ['workspace_id', 'customer_id'];
-            isOneToOne: false;
-            referencedRelation: 'customers';
-            referencedColumns: ['workspace_id', 'id'];
-          },
-          {
-            foreignKeyName: 'vehicles_workspace_id_fkey';
-            columns: ['workspace_id'];
-            isOneToOne: false;
-            referencedRelation: 'workspaces';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
       workspace_members: {
         Row: {
           created_at: string;
@@ -565,7 +488,6 @@ export type Database = {
           service_date: string;
           total_cents: number;
           updated_at: string;
-          vehicle_id: string | null;
           workspace_id: string;
         };
         SetofOptions: {
@@ -585,7 +507,6 @@ export type Database = {
           p_operation_id: string;
           p_service_date: string;
           p_total_cents: number;
-          p_vehicle_id: string;
           p_workspace_id: string;
         };
         Returns: {
@@ -600,7 +521,6 @@ export type Database = {
           service_date: string;
           total_cents: number;
           updated_at: string;
-          vehicle_id: string | null;
           workspace_id: string;
         };
         SetofOptions: {
@@ -693,7 +613,6 @@ export type Database = {
           p_operation_id: string;
           p_service_date: string;
           p_total_cents: number;
-          p_vehicle_id: string;
           p_workspace_id: string;
         };
         Returns: {
@@ -708,7 +627,6 @@ export type Database = {
           service_date: string;
           total_cents: number;
           updated_at: string;
-          vehicle_id: string | null;
           workspace_id: string;
         };
         SetofOptions: {

@@ -25,7 +25,4 @@ export interface PaymentReceiptDetails extends PaymentDetails {
   debtTotalAtPaymentCents: number | null;
   totalPaidAtPaymentCents: number | null;
   remainingAtPaymentCents: number | null;
-  vehicleBrand: string | null;
-  vehicleModel: string | null;
-  vehiclePlate: string | null;
 }

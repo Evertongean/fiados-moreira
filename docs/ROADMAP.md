@@ -19,14 +19,10 @@ As caixas indicam implementação efetiva, não apenas documentação. Cada etap
   - [x] Cadastro, edição, lista, busca, detalhes, duplicidades, arquivamento e restauração.
   - [x] Auditoria, isolamento por workspace, bloqueio com saldo e testes SQLite isolados.
   - [ ] Validar persistência, teclado, telas pequenas e acessibilidade em Android e iOS.
-- [ ] **Prompt 06 — Veículos** (implementação concluída; aceite mobile pendente)
-  - [x] Cadastro, edição, detalhes, pesquisa, duplicidades, arquivamento e restauração.
-  - [x] Vínculo imutável com cliente, auditoria, isolamento por workspace e testes SQLite.
-  - [ ] Validar persistência, teclado, telas pequenas e acessibilidade em Android e iOS.
 - [ ] **Prompt 07 — Fiados** (implementação concluída; aceite mobile pendente)
   - [x] Cadastro, edição, detalhes, pesquisa, filtros, cancelamento e saldos derivados.
   - [x] Seleção de cliente por nome/telefone e cadastro atômico de novo cliente com o fiado.
-  - [x] Vínculos com clientes/veículos, auditoria, idempotência e testes SQLite isolados.
+  - [x] Vínculo com clientes, auditoria, idempotência e testes SQLite isolados.
   - [ ] Validar persistência, teclado, telas pequenas e acessibilidade em Android e iOS.
 - [ ] **Prompt 08 — Pagamentos** (implementação concluída; aceite mobile pendente)
   - [x] Pagamentos parciais/totais, saldo, quitação, detalhes e histórico cronológico.
@@ -34,7 +30,7 @@ As caixas indicam implementação efetiva, não apenas documentação. Cada etap
   - [ ] Validar persistência, teclado, telas pequenas e acessibilidade em Android e iOS.
 - [ ] **Prompt 09 — Histórico financeiro** (implementação concluída; aceite mobile pendente)
   - [x] Resumo atual consolidado e linha do tempo auditável por cliente.
-  - [x] Filtros por período, veículo e tipo, paginação e isolamento por workspace.
+  - [x] Filtros por período e tipo, paginação e isolamento por workspace.
   - [ ] Validar paginação, telas pequenas e acessibilidade em Android e iOS.
 - [ ] **Prompt 10 — Dashboard** (implementação concluída; aceite mobile pendente)
   - [x] Indicadores de aberto, atrasado, recebido, vencimentos e clientes devedores.
@@ -42,7 +38,7 @@ As caixas indicam implementação efetiva, não apenas documentação. Cada etap
   - [ ] Validar responsividade, pull-to-refresh, retorno do segundo plano e acessibilidade em Android e iOS.
 - [ ] **Prompt 11 — Pesquisa e filtros** (implementação concluída; aceite mobile pendente)
   - [x] Pesquisa global offline agrupada, normalizada, limitada e isolada por workspace.
-  - [x] Filtros combináveis para clientes, veículos, fiados e pagamentos, com limpeza rápida.
+  - [x] Filtros combináveis para clientes, fiados e pagamentos, com limpeza rápida.
   - [x] Filtros financeiros avançados nas listagens de clientes e fiados.
   - [ ] Validar teclado, painéis extensos, responsividade e acessibilidade em Android e iOS.
 - [ ] **Prompt 12 — Notificações** (implementação concluída; aceite mobile pendente)

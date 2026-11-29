@@ -31,7 +31,6 @@ const mockCustomerRepository = {
   findById: jest.fn(),
   list: jest.fn().mockResolvedValue([customer]),
 };
-const mockVehicleRepository = { listByCustomer: jest.fn().mockResolvedValue([]) };
 const mockDebtRepository = { findById: jest.fn() };
 
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
@@ -41,7 +40,6 @@ jest.mock('@/hooks/useDatabase', () => ({
     repositories: {
       customers: mockCustomerRepository,
       debts: mockDebtRepository,
-      vehicles: mockVehicleRepository,
     },
     services: { debts: { create: jest.fn(), createWithNewCustomer: jest.fn(), update: jest.fn() } },
   }),
@@ -66,7 +64,6 @@ describe('DebtFormScreen creation flow', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockCustomerRepository.list.mockResolvedValue([customer]);
-    mockVehicleRepository.listByCustomer.mockResolvedValue([]);
     useNewDebtDraftStore.getState().reset();
   });
 

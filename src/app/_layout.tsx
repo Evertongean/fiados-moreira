@@ -63,7 +63,6 @@ function AppBootstrap() {
           >
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="customers" />
-            <Stack.Screen name="vehicles" />
             <Stack.Screen name="debts" />
             <Stack.Screen name="payments" />
             <Stack.Screen name="notifications" />

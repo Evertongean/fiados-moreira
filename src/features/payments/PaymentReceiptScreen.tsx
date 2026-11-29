@@ -16,7 +16,6 @@ import {
   Screen,
   useToast,
 } from '@/components/ui';
-import { formatVehicleLabel } from '@/features/debts/domain/debtUtils';
 import {
   formatReceiptInstant,
   getPaymentReceiptId,
@@ -205,11 +204,6 @@ function PaymentReceiptContent({ paymentId }: { paymentId: string }) {
     );
   }
 
-  const vehicle = formatVehicleLabel({
-    brand: receipt.vehicleBrand,
-    model: receipt.vehicleModel,
-    plate: receipt.vehiclePlate,
-  });
   const isReversed = receipt.reversalId !== null;
   const historicalAvailable =
     receipt.debtTotalAtPaymentCents !== null &&
@@ -253,7 +247,6 @@ function PaymentReceiptContent({ paymentId }: { paymentId: string }) {
 
           <View style={styles.receiptRows}>
             <ReceiptRow label="Cliente" value={receipt.customerName} />
-            <ReceiptRow label="Veículo" value={vehicle} />
             <ReceiptRow label="Serviço" value={receipt.debtDescription} />
             <ReceiptRow
               label="Valor original do fiado"
