@@ -11,7 +11,7 @@ import {
   WalletCards,
 } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BalanceCard, DebtStatusBadge, PaymentListItem, StatCard } from '@/components/cards';
 import { RouteState } from '@/components/layouts/RouteState';
@@ -373,19 +373,31 @@ function DebtDetailsContent({ debtId }: { debtId: string }) {
         )}
       </View>
 
-      <Button
-        disabled={isCanceled || debt.summary.isPaid}
-        fullWidth
-        icon={WalletCards}
-        label={
+      <Pressable
+        accessibilityLabel={
           isCanceled
             ? 'Pagamento indisponível — fiado cancelado'
             : debt.summary.isPaid
               ? 'Fiado quitado'
               : 'Registrar pagamento'
         }
+        accessibilityRole="button"
+        accessibilityState={{ disabled: isCanceled || debt.summary.isPaid }}
+        disabled={isCanceled || debt.summary.isPaid}
         onPress={() => router.push({ pathname: '/debts/[id]/payment', params: { id: debt.id } })}
-      />
+        style={styles.paymentButton}
+      >
+        <View style={styles.solidActionContent}>
+          <WalletCards color="#FFFFFF" size={20} strokeWidth={2.2} />
+          <Text style={styles.solidActionLabel}>
+            {isCanceled
+              ? 'Pagamento indisponível — fiado cancelado'
+              : debt.summary.isPaid
+                ? 'Fiado quitado'
+                : 'Registrar pagamento'}
+          </Text>
+        </View>
+      </Pressable>
 
       <Button
         disabled={isCanceled || debt.summary.isPaid}
@@ -451,13 +463,17 @@ function DebtDetailsContent({ debtId }: { debtId: string }) {
             </View>
           </Card>
         ) : (
-          <Button
-            fullWidth
-            icon={Ban}
-            label="Cancelar fiado"
+          <Pressable
+            accessibilityLabel="Cancelar fiado"
+            accessibilityRole="button"
             onPress={() => setCancelOpen(true)}
-            variant="destructive"
-          />
+            style={styles.cancelDebtButton}
+          >
+            <View style={styles.solidActionContent}>
+              <Ban color="#FFFFFF" size={20} strokeWidth={2.2} />
+              <Text style={styles.solidActionLabel}>Cancelar fiado</Text>
+            </View>
+          </Pressable>
         )
       ) : null}
       <View style={styles.dateNote}>
@@ -487,4 +503,39 @@ const styles = StyleSheet.create({
   progressFill: { height: '100%', borderRadius: 999 },
   paymentEvent: { paddingBottom: 6 },
   paymentAction: { alignItems: 'flex-start' },
+  paymentButton: {
+    minHeight: 56,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    backgroundColor: '#245640',
+    opacity: 1,
+  },
+  cancelDebtButton: {
+    minHeight: 56,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    backgroundColor: '#B91C1C',
+    opacity: 1,
+  },
+  solidActionContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  solidActionLabel: {
+    flexShrink: 1,
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
 });
