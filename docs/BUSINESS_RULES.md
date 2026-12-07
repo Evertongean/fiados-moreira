@@ -76,16 +76,13 @@ A situação financeira é determinada nesta ordem:
 
 As seguintes ações são atômicas: pagamento + auditoria; estorno + auditoria; criação, alteração ou cancelamento de fiado + auditoria. A conexão serializada e `BEGIN IMMEDIATE` mantêm leitura do saldo e escrita sob a mesma proteção. Nenhum estado intermediário pode ser apresentado como confirmado. A fila de sync ainda não recebe registros porque não há consumidor.
 
-## Offline e sincronização
+## Operação local e idempotência
 
 1. Cadastro, consulta e operações financeiras essenciais funcionam sem internet.
 2. O dispositivo gera UUIDs globais e `operation_id` antes da escrita local.
 3. Pagamentos e estornos locais repetidos com a mesma operação e dados retornam o registro existente; dados diferentes geram conflito.
-4. A tabela de fila está preparada, mas a produção de eventos e o worker pertencem ao Prompt 19.
-5. A sincronização não pode criar duplicatas de registros ou pagamentos.
-6. Conflitos não financeiros podem adotar política específica por campo/versão; conflitos financeiros nunca são sobrescritos silenciosamente.
-7. Um erro remoto não apaga a mudança local; deve permanecer diagnosticável e recuperável.
-8. A interface informa estado relevante de sincronização sem impedir o trabalho offline.
+4. Nenhuma operação financeira depende de rede, sessão remota ou resposta de servidor.
+5. Conflitos financeiros locais nunca são sobrescritos silenciosamente.
 
 ## Backup e restauração
 
@@ -96,13 +93,11 @@ As seguintes ações são atômicas: pagamento + auditoria; estorno + auditoria;
 
 ## Privacidade e segurança
 
-1. Dados pessoais e financeiros são acessíveis apenas ao usuário autorizado.
-2. Credenciais e segredos nunca são versionados, logados ou incluídos em backup inseguro.
-3. O aplicativo não usa chave administrativa do Supabase.
+1. Dados pessoais e financeiros permanecem no armazenamento privado do aplicativo, salvo compartilhamento explícito.
+2. Segredos e dados pessoais reais nunca são versionados ou registrados em logs.
+3. O aplicativo não exige credenciais, conta ou configuração de serviço externo.
 4. Mensagens de WhatsApp e comprovantes só são compartilhados após ação explícita do usuário e mostram apenas o necessário.
-5. Biometria protege acesso local, mas não substitui autenticação, autorização nem regras no servidor.
-6. No PostgreSQL, tabelas financeiras não aceitam escrita direta pelo cliente autenticado; mutações usam RPCs transacionais, idempotentes e auditadas com isolamento por workspace.
-7. A publishable key pode existir no bundle somente porque RLS e privilégios mínimos protegem os dados. Chaves `service_role`, secretas ou credenciais PostgreSQL nunca pertencem ao aplicativo.
+5. Mutações financeiras continuam transacionais, idempotentes e auditadas com isolamento por workspace no SQLite.
 
 ## Cobranças pelo WhatsApp
 

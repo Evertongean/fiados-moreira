@@ -2,18 +2,16 @@
 
 ## Visão geral
 
-O Fiados Moreira adota uma arquitetura modular, orientada a funcionalidades e Offline First. A base local será a fonte operacional da interface; a nuvem complementará autenticação, backup e sincronização. Isso evita acoplamento entre telas, banco local e serviços remotos.
+O Fiados Moreira adota uma arquitetura modular, orientada a funcionalidades e Local First. SQLite é a única fonte persistente e todas as funcionalidades internas funcionam sem conta, login, internet ou servidor.
 
 ```text
 Interface / Expo Router
         ↓
 Casos de uso por feature
         ↓
-Repositórios e estado
+Repositórios e serviços de domínio
         ↓
-SQLite local + fila de sincronização
-        ↕
-Serviço de sync → Supabase/PostgreSQL
+SQLite local + auditoria transacional
 ```
 
 ## Organização modular
@@ -22,8 +20,8 @@ Serviço de sync → Supabase/PostgreSQL
 - `src/features/<feature>`: casos de uso, componentes, schemas e tipos próprios do domínio.
 - `src/components`: componentes compartilhados (`ui`, `forms`, `cards`) sem regra específica.
 - `src/database`: schema Drizzle, migrations e implementações locais de repositórios.
-- `src/services`: adaptadores externos para Supabase, sync, backup, notificações e WhatsApp.
-- `src/stores`: estado global de interface/sessão; não substitui o banco.
+- `src/services`: adaptadores de plataforma e integrações opcionais, como notificações, arquivos e WhatsApp.
+- `src/stores`: estado global efêmero de interface; não substitui o banco.
 - `src/hooks`, `src/types`, `src/utils`: elementos transversais pequenos e reutilizáveis.
 - `src/theme`: tokens e composição visual.
 - `tests`: utilitários e testes que não pertencem diretamente a um módulo.
@@ -32,18 +30,17 @@ Diretórios serão criados quando tiverem uma implementação real.
 
 ## Separação de responsabilidades
 
-Rotas orquestram navegação; componentes renderizam; hooks conectam tela e casos de uso; casos de uso validam regras; repositórios abstraem persistência; adaptadores tratam APIs/plataforma. Entidades e regras financeiras não dependem de React, Expo ou Supabase.
+Rotas orquestram navegação; componentes renderizam; hooks conectam tela e casos de uso; casos de uso validam regras; repositórios abstraem persistência; adaptadores tratam APIs/plataforma. Entidades e regras financeiras não dependem de React, Expo ou serviços externos.
 
-## Estratégia Offline First
+## Estratégia Local First
 
 1. A entrada é validada no dispositivo.
 2. A mudança financeira e o registro de auditoria são gravados na mesma transação SQLite.
 3. A interface lê imediatamente o estado local confirmado.
-4. Quando houver rede e sessão válida, o worker envia itens pendentes.
-5. O servidor processa a operação de modo idempotente e retorna confirmação/versão.
-6. Quando o Prompt 19 implementar o consumidor, a fila local será atualizada com backoff e conflitos explícitos.
+4. Operações repetíveis usam identificadores locais para impedir duplicação.
+5. Nenhuma confirmação depende de rede ou resposta de servidor.
 
-Falha de rede nunca deve desfazer uma operação local já confirmada. Falha de persistência local deve impedir a confirmação visual da operação.
+Falha de persistência local deve impedir a confirmação visual da operação. A indisponibilidade de rede afeta somente recursos externos iniciados pelo usuário, como a abertura do WhatsApp.
 
 Notificações locais são um efeito posterior à transação financeira: pagamentos, estornos e alterações de fiado são confirmados primeiro no SQLite, e uma eventual falha de agendamento não desfaz esses dados. O `ReminderService` reconcilia SQLite e o agendador nativo na inicialização, ao voltar ao primeiro plano e após mutações financeiras; o adaptador Expo fica isolado em `src/services/notifications`.
 
@@ -51,23 +48,11 @@ Notificações locais são um efeito posterior à transação financeira: pagame
 
 Expo SQLite e Drizzle ORM foram introduzidos no Prompt 04. Migrations são incrementais, versionadas, empacotadas no bundle e aplicadas antes de liberar os repositórios. Escritas financeiras usam fila serial e `BEGIN IMMEDIATE`; FKs compostas isolam workspaces e clientes. Valores usam `INTEGER` em centavos, instantes usam ISO UTC e datas civis usam `YYYY-MM-DD`.
 
-A tabela `sync_queue` está modelada, mas propositalmente não recebe eventos até existir consumidor no Prompt 19. O banco local não é apagado automaticamente em falhas de migration.
+A tabela legada `sync_queue` permanece fisicamente e possui apenas um mapeamento de compatibilidade para preservar o histórico e impedir que uma geração futura proponha sua remoção destrutiva. Ela não possui relação, repositório, produtor ou consumidor. O banco local não é apagado automaticamente em falhas de migration.
 
-## Integração com Supabase
+## Inicialização e workspace
 
-O schema PostgreSQL, o cliente móvel opcional e as políticas Row Level Security estão versionados desde o Prompt 16. O app usa somente URL pública e publishable key; chaves administrativas permanecem fora do bundle. RPCs transacionais revalidam operações financeiras no servidor, mas ainda não são chamadas pelos repositórios locais.
-
-SQLite continua sendo a fonte de verdade operacional. Sem credenciais ou internet, o cliente remoto não é criado e nenhum fluxo local é afetado. Autenticação pertence ao Prompt 17 e sincronização/outbox ao Prompt 19; esta etapa não envia dados automaticamente.
-
-## Estratégia de sincronização
-
-- IDs globais são gerados no cliente antes da primeira escrita.
-- Cada mutação possui `operation_id` único para idempotência.
-- Registros possuem versão e timestamps de criação/alteração.
-- Exclusões sincronizáveis usam marcação lógica quando o histórico precisar ser preservado.
-- Dependências são enviadas em ordem segura (por exemplo, cliente antes do fiado).
-- Pagamentos e lançamentos financeiros não usam simples “última escrita vence”; conflitos são rejeitados ou conciliados com auditoria.
-- Retentativas têm limite/backoff e estado de erro inspecionável.
+O layout raiz aguarda tema, fontes e `DatabaseProvider`. O provider abre o mesmo arquivo SQLite, aplica somente migrations locais pendentes e chama `WorkspaceRepository.initializeLocal()`. O repositório retorna o primeiro workspace existente sem alterar seu UUID e cria `Oficina Moreira` apenas quando nenhum workspace existe. Depois disso, o Stack monta `(tabs)` diretamente, cuja rota inicial é o dashboard.
 
 ## Gerenciamento de estado
 
@@ -75,24 +60,23 @@ SQLite permanece como fonte de dados persistentes. Zustand é usado somente para
 
 ## Tratamento de erros
 
-Erros de validação geram mensagens acionáveis em português. Erros técnicos são normalizados em categorias (validação, persistência, rede, autenticação, conflito e inesperado). A interface não exibe detalhes sensíveis. Logs de desenvolvimento excluem dados pessoais/financeiros; falhas de sync permanecem recuperáveis e visíveis ao usuário quando exigirem ação.
+Erros de validação geram mensagens acionáveis em português. Erros técnicos são normalizados em categorias (validação, persistência, integração opcional, conflito e inesperado). A interface não exibe detalhes sensíveis. Logs de desenvolvimento excluem dados pessoais e financeiros.
 
 ## Segurança
 
-- Tokens em SecureStore; bloqueio biométrico como proteção local complementar.
-- RLS no Supabase e menor privilégio em todas as operações.
-- Segredos nunca entram em `EXPO_PUBLIC_*`, código, logs ou Git.
-- Validação no cliente e no servidor; consultas parametrizadas pelo ORM.
-- Auditoria append-only para eventos financeiros e controle de sessão em operações sensíveis.
+- O arquivo SQLite permanece no sandbox privado do aplicativo; isso não equivale a criptografia própria.
+- O aplicativo não exige nem armazena credenciais de conta.
+- Segredos e dados reais nunca entram no código, logs ou Git.
+- Entradas são validadas nas fronteiras e consultas são parametrizadas.
+- Auditoria append-only acompanha eventos financeiros na mesma transação local.
 - Backup protegido, com integridade verificada antes da restauração.
 
 ## Estratégia de testes
 
 - **Unitários:** dinheiro, saldo, status, datas, validações e políticas de conflito.
-- **Integração:** repositories SQLite, migrations, transações, auditoria e fila de sync.
+- **Integração:** repositories SQLite, migrations, transações, auditoria, primeira instalação e atualização preservadora.
 - **Componentes:** formulários, estados vazios/erro e acessibilidade.
-- **Fluxos:** cadastro, lançamento, pagamento, estorno, operação offline e reconexão.
-- **Contrato:** payloads entre cliente e Supabase.
+- **Fluxos:** cadastro, lançamento, pagamento, estorno e operação totalmente local.
 
 Jest 30, `jest-expo` e React Native Testing Library foram antecipados no Prompt 02 para proteger utilitários monetários, persistência/resolução de tema e estados críticos dos componentes. O Prompt 23 ampliará a cobertura para integração e fluxos completos; não substitui os testes existentes.
 
@@ -124,7 +108,7 @@ Jest 30, `jest-expo` e React Native Testing Library foram antecipados no Prompt 
 - O tema da navegação deriva do mesmo `ThemeProvider`; não foi criado outro estado ou provider visual.
 - A galeria foi movida para o segmento `/dev`, protegido no layout e na tela, e só recebe link em desenvolvimento.
 - As telas estruturais não consultam dados simulados, não salvam formulários e não executam cálculos ou transações financeiras.
-- A entrada permanece direta em `(tabs)`. O Stack raiz está preparado para receber grupos públicos/protegidos quando a autenticação real for implementada.
+- A entrada permanece direta em `(tabs)` após a inicialização do banco local.
 
 ## Decisões do Prompt 04
 
@@ -213,12 +197,11 @@ Jest 30, `jest-expo` e React Native Testing Library foram antecipados no Prompt 
 - O adaptador Expo Print gera o PDF no cache local; Expo Sharing abre a folha nativa somente após ação do usuário e Expo FileSystem remove o arquivo temporário após o compartilhamento ou ao sair da tela.
 - A geração é somente leitura, funciona offline e não cria tabela ou migration. Compartilhamento depende dos aplicativos e recursos disponíveis no dispositivo.
 
-## Decisões do Prompt 16
+## Decisões do Prompt 17 — simplificação local
 
-- `src/services/supabase` centraliza configuração, cliente tipado e diagnóstico de disponibilidade sem participar da inicialização SQLite.
-- URL e publishable key são públicas por definição; `service_role`, chaves secretas e credenciais PostgreSQL são proibidas no aplicativo.
-- O schema remoto preserva UUIDs e centavos e adiciona `workspace_members` ligado a `auth.users`; `sync_queue` e identificadores nativos de notificações permanecem apenas no dispositivo.
-- RLS protege todas as tabelas expostas. Dados financeiros são somente leitura pelas APIs de tabela; criação/alteração de fiados, pagamentos, estornos e cancelamentos passam por RPCs auditadas e idempotentes.
-- RPCs financeiras usam `SECURITY DEFINER`, `search_path` vazio, validação explícita de membro e bloqueio `FOR UPDATE` para revalidar saldo sob concorrência.
-- A pilha Supabase local completa foi validada com reaplicação das migrations, lint PostgreSQL, pgTAP, geração de tipos e smoke test da Data API com isolamento RLS.
-- Nenhuma migration foi aplicada em projeto remoto e nenhuma sincronização foi habilitada. Consulte `docs/SUPABASE.md` para o mapeamento e os comandos locais.
+- A infraestrutura de nuvem, autenticação remota, sessões e rotas públicas foi removida.
+- O aplicativo abre diretamente no dashboard depois que o SQLite está pronto.
+- Nenhuma migration SQLite existente foi apagada ou reescrita; dados, workspaces e identificadores permanecem intactos.
+- A fila legada de sincronização ficou somente com um mapeamento de compatibilidade, sem relação ou fluxo operacional, para evitar perda por migration destrutiva.
+- A compatibilidade web para testes de interface foi preservada sem alterar o alvo de distribuição por APK.
+- Biometria e PIN foram removidos porque a implementação existente dependia do vínculo remoto; nenhum mecanismo de autenticação novo foi introduzido.

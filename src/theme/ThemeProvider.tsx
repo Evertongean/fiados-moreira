@@ -8,7 +8,7 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
-import { Appearance, StyleSheet, useColorScheme, View } from 'react-native';
+import { Appearance, Platform, StyleSheet, useColorScheme, View } from 'react-native';
 
 import { loadThemePreference, saveThemePreference } from '@/theme/storage';
 import { createThemeTokens, hexToRgbChannels, resolveTheme } from '@/theme/tokens';
@@ -79,7 +79,9 @@ export function ThemeProvider({ children }: PropsWithChildren) {
   }, []);
 
   useEffect(() => {
-    Appearance.setColorScheme(preference === 'system' ? 'unspecified' : preference);
+    if (Platform.OS !== 'web') {
+      Appearance.setColorScheme(preference === 'system' ? 'unspecified' : preference);
+    }
   }, [preference]);
 
   useEffect(() => {

@@ -35,4 +35,4 @@ A pesquisa global consulta pagamentos por cliente, método e descrição do fiad
 
 Os testes cobrem pagamentos parciais e totais, quitação, valores inválidos e excessivos, concorrência, idempotência, estorno único, rollback por falha de auditoria, isolamento por workspace, persistência e o cenário R$ 500,00 → R$ 200,00 → R$ 300,00 → estorno de R$ 300,00.
 
-Integração bancária, consulta automática de liquidação Pix, Supabase e sincronização permanecem fora do escopo. A geração do QR Code Pix e o compartilhamento nativo de comprovantes ainda precisam de validação manual em Android e iOS.
+Integração bancária e consulta automática de liquidação Pix permanecem fora do escopo. A geração do QR Code Pix e o compartilhamento nativo de comprovantes ainda precisam de validação manual em Android e iOS.

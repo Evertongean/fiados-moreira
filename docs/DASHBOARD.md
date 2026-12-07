@@ -31,7 +31,7 @@ O início e o fim dos períodos são calculados como instantes UTC correspondent
 - atrasos prioritários são limitados a quatro, ordenados pelo vencimento mais antigo e, em empate, pelo maior saldo;
 - os estados sem vencimentos e sem atrasos usam uma apresentação compacta, mantendo os links para as listagens.
 
-Os relatórios financeiros reutilizam as mesmas definições de saldo e recebimento. Supabase e sincronização continuam fora do escopo implementado.
+Os relatórios financeiros reutilizam as mesmas definições de saldo e recebimento. O dashboard consulta somente o SQLite local.
 
 ## Validação
 

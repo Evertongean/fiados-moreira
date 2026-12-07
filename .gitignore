@@ -23,12 +23,8 @@ ios/
 *.keystore
 credentials.json
 
-# Supabase local state and secrets (migrations/config remain versioned)
-supabase/.branches/
-supabase/.temp/
-supabase/.env.keys
-supabase/.env.local
-supabase/.env.*.local
+# Artifacts from the retired remote infrastructure may contain secrets.
+/supabase/
 
 # Local databases and persistence
 *.db

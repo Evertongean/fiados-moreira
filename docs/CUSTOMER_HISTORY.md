@@ -34,4 +34,4 @@ Todas as consultas exigem `workspaceId` e usam os índices, FKs e tabelas já ex
 
 Os testes cobrem consolidação monetária, pagamentos parciais, quitação, estorno, cancelamento, alteração auditada, filtros, paginação sem sobreposição, ordenação determinística, ausência de duplicidades, clientes arquivados e isolamento por workspace.
 
-Dashboard geral, relatórios/PDF, Supabase e alterações financeiras pelo histórico permanecem fora do escopo. A validação manual em Android e iOS continua pendente.
+Dashboard geral, relatórios/PDF e alterações financeiras pelo histórico permanecem fora do escopo deste módulo. A validação manual em Android e iOS continua pendente.

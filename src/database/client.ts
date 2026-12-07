@@ -1,6 +1,7 @@
 import { drizzle, type ExpoSQLiteDatabase } from 'drizzle-orm/expo-sqlite';
 import { migrate } from 'drizzle-orm/expo-sqlite/migrator';
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
+import { Platform } from 'react-native';
 
 import migrations from '../../drizzle/migrations';
 import { DATABASE_BUSY_TIMEOUT_MS, DATABASE_NAME } from './config';
@@ -30,6 +31,44 @@ async function configure(database: SQLiteDatabase): Promise<void> {
   `);
 }
 
+async function migrateWebDatabase(database: SQLiteDatabase): Promise<void> {
+  await database.execAsync(`
+    CREATE TABLE IF NOT EXISTS "__drizzle_migrations" (
+      id SERIAL PRIMARY KEY,
+      hash text NOT NULL,
+      created_at numeric
+    );
+  `);
+
+  const lastMigration = await database.getFirstAsync<{ created_at: number | null }>(
+    'SELECT created_at FROM "__drizzle_migrations" ORDER BY created_at DESC LIMIT 1',
+  );
+  const lastCreatedAt = Number(lastMigration?.created_at ?? 0);
+
+  await database.execAsync('BEGIN');
+  try {
+    for (const entry of migrations.journal.entries) {
+      if (lastCreatedAt >= entry.when) continue;
+
+      const migration = migrations.migrations[`m${entry.idx.toString().padStart(4, '0')}`];
+      if (!migration) throw new Error(`Migration local ausente: ${entry.tag}`);
+
+      for (const statement of migration.split('--> statement-breakpoint')) {
+        if (statement.trim()) await database.execAsync(statement);
+      }
+      await database.runAsync(
+        'INSERT INTO "__drizzle_migrations" ("hash", "created_at") VALUES (?, ?)',
+        '',
+        entry.when,
+      );
+    }
+    await database.execAsync('COMMIT');
+  } catch (error) {
+    await database.execAsync('ROLLBACK').catch(() => undefined);
+    throw error;
+  }
+}
+
 async function createEnvironment(): Promise<DatabaseEnvironment> {
   let sqlite: SQLiteDatabase | null = null;
   try {
@@ -38,7 +77,8 @@ async function createEnvironment(): Promise<DatabaseEnvironment> {
     const drizzleDatabase = drizzle(sqlite, { schema });
     try {
       await sqlite.execAsync('PRAGMA foreign_keys = OFF;');
-      await migrate(drizzleDatabase, migrations);
+      if (Platform.OS === 'web') await migrateWebDatabase(sqlite);
+      else await migrate(drizzleDatabase, migrations);
       await sqlite.execAsync('PRAGMA foreign_keys = ON;');
       const violations = await sqlite.getAllAsync('PRAGMA foreign_key_check;');
       if (violations.length) {

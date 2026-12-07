@@ -2,7 +2,7 @@
 
 ## Comportamento implementado
 
-O aplicativo usa Expo Notifications apenas para agendamentos locais. Não há push remoto, Firebase, Supabase nem envio automático ao cliente. A permissão é solicitada ao ativar notificações ou criar o primeiro lembrete manual.
+O aplicativo usa Expo Notifications apenas para agendamentos locais. Não há push remoto, serviço em nuvem nem envio automático ao cliente. A permissão é solicitada ao ativar notificações ou criar o primeiro lembrete manual.
 
 Por padrão, os avisos ocorrem um dia antes do vencimento, no vencimento às 08h, a cada três dias para atrasos e às segundas-feiras às 08h para o resumo semanal. Horário, frequências, dia do resumo e categorias podem ser alterados nas configurações. Fiados sem vencimento aceitam lembrete manual.
 

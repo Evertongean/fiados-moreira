@@ -29,6 +29,6 @@ O Prompt 08 habilitou **Registrar pagamento** em fiados com saldo e adicionou pr
 
 Além da situação financeira já existente, a listagem combina condição de atraso, cliente, período de criação ou vencimento, faixa de valor, presença de vencimento e ordenação por data, saldo ou vencimento. A pesquisa global usa a mesma projeção agregada do `DebtRepository`, sem duplicar regras de saldo ou status.
 
-Notificações, WhatsApp, Supabase e sincronização não fazem parte deste módulo.
+Notificações e WhatsApp não fazem parte deste módulo.
 
 A suíte automatizada cobre criação e edição idempotentes, cancelamento, busca, filtros, vencimento, dinheiro, vínculos e isolamento por workspace. A validação manual em Android e iOS continua pendente.

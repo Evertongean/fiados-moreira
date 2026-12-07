@@ -61,22 +61,17 @@ As caixas indicam implementação efetiva, não apenas documentação. Cada etap
   - [x] Reemissão estável, identificação de estornos e snapshots históricos para novos pagamentos.
   - [x] Escape de HTML, isolamento por workspace e limpeza de arquivos temporários.
   - [ ] Validar geração, visualização e compartilhamento em dispositivos Android e iOS.
-- [x] **Prompt 16 — Supabase** (infraestrutura e validação local concluídas)
-  - [x] Cliente opcional tipado, configuração Expo e funcionamento sem credenciais/rede.
-  - [x] Migrations PostgreSQL, mapeamento SQLite, constraints, índices e entidades persistentes.
-  - [x] RLS, membros por workspace, menor privilégio e RPCs financeiras auditadas/idempotentes.
-  - [x] Testes contratuais Jest e testes pgTAP versionados para schema, RLS e integridade financeira.
-  - [x] Reaplicar migrations, executar lint e pgTAP na pilha Supabase local completa.
-  - [x] Validar a Data API local, RPC de criação de workspace, isolamento RLS e bloqueio anônimo.
-  - [ ] Configurar projeto hospedado e credenciais públicas em etapa autorizada; nenhuma migration remota foi aplicada.
-- [ ] **Prompt 17 — Autenticação e biometria**
-  - [ ] Sessão, proteção local e recuperação segura.
+- [ ] **Prompt 17 — Simplificação da arquitetura local** (implementação concluída; aceite Android pendente)
+  - [x] Remover infraestrutura remota, autenticação, sessões, rotas públicas e dependências sem uso local.
+  - [x] Abrir diretamente no dashboard após inicializar SQLite e o workspace local idempotente.
+  - [x] Preservar migrations, UUIDs, dados existentes, regras financeiras e auditoria local.
+  - [x] Manter compatibilidade web para testes de interface sem alterar o alvo APK.
+  - [x] Cobrir primeira instalação, reabertura e atualização preservadora com testes automatizados locais.
+  - [ ] Validar primeira instalação sem internet e atualização sobre uma instalação real em dispositivo Android.
 - [ ] **Prompt 18 — Backup e restauração**
   - [ ] Formato versionado, integridade e fluxo de recuperação.
-- [ ] **Prompt 19 — Sincronização**
-  - [ ] Outbox, idempotência, conflitos e observabilidade.
 - [ ] **Prompt 20 — Segurança e auditoria**
-  - [ ] Hardening, trilha financeira e revisão de privacidade.
+  - [ ] Hardening local, trilha financeira e revisão de privacidade.
 - [ ] **Prompt 21 — Configurações**
   - [ ] Preferências, notificações, aparência e dados.
 - [ ] **Prompt 22 — Refinamento de interface**

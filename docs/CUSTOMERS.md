@@ -96,7 +96,7 @@ O histórico usa as tabelas financeiras para pagamentos/estornos e auditorias de
 
 Criação, atualização, arquivamento e restauração geram eventos `customer` na mesma transação da mutação. A criação é idempotente pelo identificador de operação. Atualizações registram apenas os nomes dos campos alterados; nomes, telefones, endereço e observações não são copiados para o metadata da auditoria.
 
-A auditoria continua local e não inviolável. Autenticação, autor e hardening pertencem aos Prompts 17 e 20.
+A auditoria continua local e não inviolável. Identificação de autor e hardening pertencem ao Prompt 20.
 
 ## Atualização de estado
 
@@ -109,7 +109,7 @@ SQLite é a única fonte persistente. A lista e o perfil recarregam ao receber f
 - nenhum dado pessoal real nos testes;
 - nenhum serviço externo, permissão ou credencial;
 - orientação explícita para não registrar dados sensíveis nas observações;
-- arquivo no sandbox privado do app, ainda sem criptografia própria, autenticação, backup validado ou recuperação.
+- arquivo no sandbox privado do app, ainda sem criptografia própria, backup validado ou recuperação.
 
 O armazenamento privado não representa conformidade integral com LGPD nem torna o aplicativo pronto para dados reais.
 
@@ -132,7 +132,7 @@ Os testes SQLite usam `node:sqlite`, banco isolado e o SQL versionado real. Eles
 ## Limitações e próximos módulos
 
 - Não há exclusão permanente ou anonimização.
-- Não há autenticação, criptografia do arquivo, backup, sync ou Supabase.
+- Não há criptografia própria do arquivo, backup ou recuperação implementados.
 - Testes manuais Android/iOS, TalkBack/VoiceOver e telas pequenas continuam pendentes.
 - A busca em memória deve ser medida antes de volumes muito altos.
 - Fiados, pagamentos, histórico consolidado e dashboard estão conectados. Relatórios gerais permanecem em etapa posterior.

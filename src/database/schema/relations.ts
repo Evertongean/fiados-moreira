@@ -8,7 +8,6 @@ import { paymentReversals } from './payment-reversals';
 import { payments } from './payments';
 import { reminders } from './reminders';
 import { settings } from './settings';
-import { syncQueue } from './sync-queue';
 import { workspaces } from './workspaces';
 
 export const workspaceRelations = relations(workspaces, ({ many }) => ({
@@ -18,7 +17,6 @@ export const workspaceRelations = relations(workspaces, ({ many }) => ({
   paymentReversals: many(paymentReversals),
   reminders: many(reminders),
   settings: many(settings),
-  syncQueue: many(syncQueue),
   auditLogs: many(auditLogs),
   collectionAttempts: many(collectionAttempts),
 }));

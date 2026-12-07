@@ -6,7 +6,7 @@ A navegação do Fiados Moreira usa Expo Router com rotas em `src/app`, um `Stac
 
 ```text
 Stack raiz
-├── (tabs) — quatro seções principais, com estado preservado
+├── (tabs) — entrada direta e quatro seções principais, com estado preservado
 ├── customers — formulários, detalhes e histórico
 ├── debts — formulários, detalhes e pagamento
 ├── payments — detalhes e comprovante
@@ -64,7 +64,6 @@ As tabs usam `backBehavior="history"`, cores dos tokens semânticos, área segur
 | Notificações          | `/settings/notifications` | Permissão, frequência e privacidade   | Funcional       | Prompt 12/21              |
 | Mensagens de cobrança | `/settings/collections`   | Modelos locais de cobrança            | Funcional       | Prompt 13/21              |
 | Pix                   | `/settings/pix`           | Chave local para cobranças Pix        | Funcional       | Prompt 08/21              |
-| Segurança             | `/settings/security`      | Proteção e biometria futuras          | Estrutural      | Prompt 17/21              |
 | Backup                | `/settings/backup`        | Backup e restauração futuros          | Estrutural      | Prompt 18/21              |
 | Sobre                 | `/settings/about`         | Identidade e versão real              | Implementada    | Prompt 03                 |
 | Galeria               | `/dev/design-system`      | Demonstração do Design System         | Desenvolvimento | Prompt 02                 |
@@ -103,9 +102,9 @@ A preferência da tela `/settings/appearance` é persistida pelo mecanismo criad
 
 A galeria está em `/dev/design-system`. O layout `src/app/dev/_layout.tsx` redireciona todo o segmento para `/` quando `__DEV__` é falso; a própria tela mantém uma segunda verificação. O link só aparece em “Sobre” durante desenvolvimento. Portanto, esconder o botão não é a única barreira.
 
-## Preparação para autenticação
+## Entrada do aplicativo
 
-O Stack raiz concentra providers e será o ponto de composição para um futuro grupo autenticado. Nesta etapa, `(tabs)` é a entrada direta. Não existe sessão fictícia, login simulado nem bloqueio de acesso. Quando a autenticação for implementada, grupos de rotas poderão separar telas públicas e protegidas sem mover a interface dos módulos.
+O Stack raiz aguarda a inicialização do `DatabaseProvider` e monta diretamente `(tabs)`. A rota inicial das tabs é `/`, portanto não há redirecionamento, login, cadastro, sessão ou proteção de rota remota antes do dashboard. Deep links continuam sujeitos à validação de parâmetros de cada tela.
 
 ## Convenções para novas telas
 

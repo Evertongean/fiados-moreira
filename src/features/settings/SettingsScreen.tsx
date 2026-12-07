@@ -1,15 +1,4 @@
-import {
-  Bell,
-  Cloud,
-  DatabaseBackup,
-  Fingerprint,
-  Info,
-  LockKeyhole,
-  MessageCircle,
-  Palette,
-  QrCode,
-  RefreshCw,
-} from 'lucide-react-native';
+import { Bell, DatabaseBackup, Info, MessageCircle, Palette, QrCode } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -56,38 +45,12 @@ export function SettingsScreen() {
           title="Pix"
         />
       </SettingsSection>
-      <SettingsSection title="Segurança">
-        <SettingsListItem
-          icon={LockKeyhole}
-          onPress={() => router.push('/settings/security')}
-          title="Proteção do aplicativo"
-          description="Indisponível nesta etapa"
-        />
-        <SettingsListItem
-          disabled
-          icon={Fingerprint}
-          title="Biometria"
-          description="Será habilitada com a autenticação"
-        />
-      </SettingsSection>
       <SettingsSection title="Dados">
         <SettingsListItem
           icon={DatabaseBackup}
           onPress={() => router.push('/settings/backup')}
           title="Backup e restauração"
           description="Indisponível nesta etapa"
-        />
-        <SettingsListItem
-          disabled
-          icon={RefreshCw}
-          title="Sincronização"
-          description="Será implementada no Prompt 19"
-        />
-        <SettingsListItem
-          disabled
-          icon={Cloud}
-          title="Nuvem"
-          description="Nenhuma conta conectada"
         />
       </SettingsSection>
       <SettingsSection title="Informações">

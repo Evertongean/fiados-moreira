@@ -14,24 +14,24 @@ O controle informal de serviços e peças vendidos a prazo dificulta saber quem 
 - Reduzir esquecimentos e divergências em cobranças.
 - Manter rastreabilidade de pagamentos, alterações e estornos.
 - Oferecer uma experiência mobile simples ao proprietário da oficina.
-- Preparar sincronização e backup sem comprometer o uso offline.
+- Funcionar integralmente sem conta, login, internet ou servidor.
 
 ## Escopo planejado
 
-Cadastro de clientes; fiados com serviços e peças; pagamentos parciais e totais; saldo automático; histórico financeiro; vencimentos e lembretes; cobrança pelo WhatsApp; dashboard e relatórios; comprovantes; autenticação e biometria; backup, restauração e sincronização; tema claro/escuro e configurações.
+Cadastro de clientes; fiados com serviços e peças; pagamentos parciais e totais; saldo automático; histórico financeiro; vencimentos e lembretes; cobrança pelo WhatsApp; dashboard e relatórios; comprovantes; tema claro/escuro e configurações.
 
-Nesta etapa, **a fundação técnica, o Design System, a navegação, a infraestrutura local SQLite/Drizzle, os módulos funcionais até comprovantes e a infraestrutura inicial Supabase/PostgreSQL foram implementados**. SQLite permanece como fonte operacional offline; não há autenticação nem sincronização automática nesta etapa.
+O aplicativo adota arquitetura exclusivamente local. Após inicializar o SQLite e aplicar as migrations locais, a navegação abre diretamente no dashboard. Não existe cadastro de conta, login, sessão remota, sincronização ou configuração obrigatória de serviço externo.
 
 ## Stack
 
-- Implementado: React Native 0.88, Expo SDK 58, TypeScript estrito, Expo Router, NativeWind 4/Tailwind CSS 3, Lucide React Native, React Native SVG/Reanimated, Inter/Expo Font, AsyncStorage para aparência, Zustand para rascunhos efêmeros, Expo SQLite, Drizzle ORM/Kit, Expo Crypto, Expo Notifications, Expo Clipboard, Expo Print/FileSystem/Sharing, React Hook Form, Zod, Supabase JS/PostgreSQL versionado, Jest 30, pgTAP, React Native Testing Library, ESLint e Prettier.
-- Planejado: autenticação/sincronização Supabase, SecureStore, Local Authentication e EAS Build.
+- Implementado: React Native 0.88, Expo SDK 58, TypeScript estrito, Expo Router, NativeWind 4/Tailwind CSS 3, Lucide React Native, React Native SVG/Reanimated, Inter/Expo Font, AsyncStorage para aparência, Zustand para rascunhos efêmeros, Expo SQLite, Drizzle ORM/Kit, Expo Crypto, Expo Notifications, Expo Clipboard, Expo Print/FileSystem/Sharing, React Hook Form, Zod, Jest 30, React Native Testing Library, ESLint e Prettier.
+- Planejado: backup/restauração local e EAS Build.
 
 Dependências planejadas serão adicionadas apenas quando houver uso real.
 
 ## Arquitetura
 
-O projeto adota arquitetura modular por funcionalidades e estratégia Offline First. Rotas ficam em `src/app`; regras e fluxos pertencem a `src/features`; persistência, integrações e estado serão isolados em suas respectivas camadas. Consulte [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+O projeto adota arquitetura modular por funcionalidades e estratégia Local First. Rotas ficam em `src/app`; regras e fluxos pertencem a `src/features`; persistência, integrações opcionais e estado são isolados em suas respectivas camadas. Consulte [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Estrutura
 
@@ -50,14 +50,12 @@ fiados-moreira/
 │   ├── database/          # Conexão, schema, repositórios e provider SQLite
 │   ├── features/          # Telas, domínio e serviços financeiros
 │   ├── hooks/             # Hooks compartilhados, tema e banco
-│   ├── services/          # Integrações externas, incluindo cliente Supabase opcional
+│   ├── services/          # Adaptadores locais e integrações externas opcionais
 │   ├── theme/             # Tokens e sistema global de temas
 │   └── utils/             # Moeda, iniciais e composição de classes
 ├── drizzle/               # Migrations SQL e metadados versionados
-├── supabase/              # Configuração, migrations PostgreSQL e testes pgTAP
 ├── tests/                 # Testes unitários, componentes e SQLite real isolado
 ├── drizzle.config.ts
-├── .env.example
 ├── AGENTS.md
 ├── app.json
 ├── babel.config.js
@@ -90,34 +88,31 @@ Após iniciar, leia o QR code no Expo Go. Também é possível usar:
 ```bash
 npm run android
 npm run ios
+npm run web
 ```
 
-O produto é exclusivamente mobile. Não há alvo web configurado.
+O APK Android é o alvo de distribuição. O alvo web existe apenas para testes de interface e não altera o funcionamento nativo nem a persistência local no Android.
 
 ## Scripts
 
-| Script                      | Finalidade                                           |
-| --------------------------- | ---------------------------------------------------- |
-| `npm start`                 | Inicia o servidor Expo.                              |
-| `npm run start:clear`       | Inicia o Expo limpando o cache do bundler.           |
-| `npm run android`           | Abre o projeto no Android.                           |
-| `npm run ios`               | Abre o projeto no iOS (requer macOS para simulador). |
-| `npm test`                  | Executa os testes automatizados uma vez.             |
-| `npm run test:watch`        | Executa os testes em modo interativo.                |
-| `npm run typecheck`         | Verifica tipos sem gerar arquivos.                   |
-| `npm run lint`              | Executa o ESLint pela CLI do Expo.                   |
-| `npm run format`            | Formata arquivos com Prettier.                       |
-| `npm run format:check`      | Verifica a formatação.                               |
-| `npm run doctor`            | Executa o Expo Doctor.                               |
-| `npm run db:generate`       | Gera migration versionada a partir do schema.        |
-| `npm run db:check`          | Verifica o histórico de migrations Drizzle.          |
-| `npm run db:test`           | Executa testes de persistência e domínio.            |
-| `npm run supabase:start`    | Inicia a pilha Supabase local via Docker.            |
-| `npm run supabase:db:reset` | Reaplica migrations no banco Supabase local.         |
-| `npm run supabase:db:lint`  | Analisa o schema PostgreSQL local.                   |
-| `npm run supabase:test`     | Executa os testes pgTAP locais.                      |
-| `npm run supabase:types`    | Regenera tipagens do schema PostgreSQL local.        |
-| `npm run validate`          | Executa tipos, lint, formatação e testes.            |
+| Script                 | Finalidade                                           |
+| ---------------------- | ---------------------------------------------------- |
+| `npm start`            | Inicia o servidor Expo.                              |
+| `npm run start:clear`  | Inicia o Expo limpando o cache do bundler.           |
+| `npm run android`      | Abre o projeto no Android.                           |
+| `npm run ios`          | Abre o projeto no iOS (requer macOS para simulador). |
+| `npm run web`          | Abre o alvo web para testes de interface.            |
+| `npm test`             | Executa os testes automatizados uma vez.             |
+| `npm run test:watch`   | Executa os testes em modo interativo.                |
+| `npm run typecheck`    | Verifica tipos sem gerar arquivos.                   |
+| `npm run lint`         | Executa o ESLint pela CLI do Expo.                   |
+| `npm run format`       | Formata arquivos com Prettier.                       |
+| `npm run format:check` | Verifica a formatação.                               |
+| `npm run doctor`       | Executa o Expo Doctor.                               |
+| `npm run db:generate`  | Gera migration versionada a partir do schema.        |
+| `npm run db:check`     | Verifica o histórico de migrations Drizzle.          |
+| `npm run db:test`      | Executa testes de persistência e domínio.            |
+| `npm run validate`     | Executa tipos, lint, formatação e testes.            |
 
 ## Design System e temas
 
@@ -129,9 +124,9 @@ Consulte [docs/NAVIGATION.md](docs/NAVIGATION.md) para o mapa completo de rotas,
 
 Consulte [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) antes de implementar uma tela. Tokens e componentes compartilhados devem ser reutilizados em vez de estilos arbitrários por feature.
 
-## Variáveis de ambiente
+## Funcionamento local
 
-Copie `.env.example` para `.env` e configure a URL pública e a publishable key somente quando houver um projeto Supabase. Sem essas variáveis, o app continua offline e o cliente remoto não é criado. Nunca use `service_role`, `sb_secret_*` ou credenciais PostgreSQL no aplicativo. Consulte [docs/SUPABASE.md](docs/SUPABASE.md).
+Nenhuma variável de ambiente, conta ou credencial é necessária para usar o aplicativo. O banco `fiados-moreira.db` é aberto no armazenamento privado, as migrations SQLite são aplicadas sem recriar o arquivo e o workspace local existente é reutilizado. Recursos externos iniciados pelo usuário, como o envio pelo WhatsApp, podem depender de conexão e do aplicativo correspondente.
 
 ## Documentação
 
@@ -152,8 +147,7 @@ Copie `.env.example` para `.env` e configure a URL pública e a publishable key 
 - [Navegação](docs/NAVIGATION.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Segurança e dependências](docs/SECURITY.md)
-- [Supabase e PostgreSQL](docs/SUPABASE.md)
 
 ## Status
 
-**Prompt 16 — Supabase:** infraestrutura e validação local concluídas, incluindo pilha completa, Data API, migrations reproduzíveis, RLS e RPCs financeiras. SQLite continua sendo a fonte de verdade e nenhuma informação é enviada à nuvem automaticamente. Projeto hospedado, autenticação e sincronização permanecem pendentes.
+**Prompt 17 — Simplificação da arquitetura local:** infraestrutura remota e autenticação obrigatória foram removidas. SQLite/Drizzle, workspaces, dados financeiros, auditoria e migrations locais foram preservados; o dashboard é acessado diretamente após a inicialização do banco.

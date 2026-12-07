@@ -4,7 +4,7 @@
 
 O Prompt 04 implementou a infraestrutura local com Expo SQLite 58, Drizzle ORM 0.45 e migrations versionadas. Os módulos de clientes, fiados e pagamentos usam esse banco. O arquivo persistente chama-se `fiados-moreira.db`, vive no armazenamento privado do aplicativo e é a fonte operacional offline.
 
-A infraestrutura Supabase/PostgreSQL está versionada separadamente em `supabase/`, mas não substitui este banco nem recebe dados automaticamente. Ainda não existem autenticação, worker de sincronização, backup definitivo ou criptografia própria do arquivo. Consulte `docs/SUPABASE.md` para o mapeamento remoto.
+O banco é a única fonte persistente do aplicativo. A inicialização não depende de credenciais, rede ou servidor e preserva o arquivo, os workspaces e todos os registros existentes. Ainda não existem backup definitivo ou criptografia própria do arquivo.
 
 ## Arquitetura
 
@@ -59,7 +59,6 @@ erDiagram
   WORKSPACES ||--o{ REMINDERS : owns
   WORKSPACES ||--o{ SETTINGS : owns
   WORKSPACES ||--o{ COLLECTION_ATTEMPTS : owns
-  WORKSPACES ||--o{ SYNC_QUEUE : owns
   WORKSPACES ||--o{ AUDIT_LOGS : owns
   CUSTOMERS ||--o{ DEBTS : owes
   CUSTOMERS ||--o{ COLLECTION_ATTEMPTS : has
@@ -83,7 +82,6 @@ Todos os nomes físicos usam `snake_case`; propriedades TypeScript usam `camelCa
 | `reminders`           | workspace, fiado, tipo, agendamento, estado, ID nativo, entrega e leitura          | enums por `CHECK`; índice de consulta e unicidade workspace/fiado/tipo/horário para impedir duplicidade        |
 | `settings`            | workspace, chave, JSON, atualização                                                | PK composta `(workspace_id,key)`; não armazena segredos                                                        |
 | `collection_attempts` | workspace, cliente, fiado opcional, modelo e instante                              | FKs compostas isolam workspace; índices por cliente/fiado e instante; não armazena mensagem, telefone ou valor |
-| `sync_queue`          | workspace, entidade, operação, estado, tentativas e erro sanitizado                | estrutura futura; `CHECK` de enum/tentativas e índice de processamento                                         |
 | `audit_logs`          | workspace, entidade, ação, operação, metadados minimizados e instante              | operação única quando informada; append-only pelos fluxos normais; índices por entidade e data                 |
 
 Não há `ON DELETE CASCADE` em relacionamentos financeiros. As FKs compostas impedem associação entre oficinas e clientes.
@@ -92,7 +90,7 @@ A configuração Pix usa a entrada `payments.pix` em `settings`, com JSON conten
 
 ## Identificadores e tempo
 
-IDs e identificadores de operação são UUID v4 criptograficamente seguros gerados por `expo-crypto`. Eles funcionam offline e são preservados no schema PostgreSQL. O workspace é criado uma única vez na inicialização.
+IDs e identificadores de operação são UUID v4 criptograficamente seguros gerados por `expo-crypto`. Eles funcionam offline. O workspace existente é reutilizado pelo mesmo UUID; um novo workspace só é criado quando a tabela está vazia.
 
 Instantes usam `new Date().toISOString()` (UTC). `service_date` e `due_date` são datas civis sem horário. A condição de atraso calcula a data civil atual com o fuso do workspace e aceita uma data de referência injetável para testes.
 
@@ -137,9 +135,11 @@ Clientes usam `archived_at` para sair dos fluxos ativos sem perder relações. `
 
 Retenção, anonimização e exclusão de dados pessoais serão tratadas na etapa de segurança e privacidade.
 
-## Sincronização futura
+## Compatibilidade de atualização
 
-`sync_queue` existe apenas como estrutura: nenhum registro é gerado enquanto não houver consumidor no Prompt 19. SQLite e Supabase não sincronizam automaticamente. O schema remoto já possui RLS e RPCs financeiras; a implementação futura deverá autenticar, importar registros locais preexistentes, deduplicar pagamentos e resolver conflitos explicitamente.
+As migrations SQLite versionadas não foram removidas nem reescritas. A tabela `sync_queue`, criada por uma migration antiga, continua fisicamente no arquivo para que instalações existentes não sofram uma alteração destrutiva. O Drizzle mantém somente seu mapeamento de compatibilidade, sem relações, repositório ou serviço; nenhum fluxo lê ou grava nela.
+
+A atualização abre o mesmo `fiados-moreira.db`, aplica somente migrations pendentes e valida as chaves estrangeiras. Clientes, veículos legados, fiados, pagamentos, estornos, configurações, auditorias e identificadores de workspace não são recriados. Para preservar o armazenamento privado da instalação Android, instale a atualização sobre o APK anterior com o mesmo identificador de pacote e assinatura.
 
 ## Segurança e limitações
 
@@ -147,8 +147,9 @@ Retenção, anonimização e exclusão de dados pessoais serão tratadas na etap
 - consultas recebem parâmetros; `execAsync` é usado somente para SQL estático controlado;
 - mensagens de produção não contêm SQL, stack, caminhos ou dados pessoais;
 - o arquivo fica no sandbox privado do aplicativo, o que **não equivale a criptografia do banco**;
-- SQLCipher não foi ativado: exige avaliação de suporte nativo, build de desenvolvimento, chaves no SecureStore e recuperação segura no Prompt 20;
-- não há credenciais no SQLite comum;
+- o APK desativa o backup automático em nuvem do Android com `android.allowBackup: false`;
+- SQLCipher não foi ativado: exige avaliação de suporte nativo, build de desenvolvimento, gestão local de chaves e recuperação segura no Prompt 20;
+- não há credenciais de conta no SQLite;
 - o aplicativo ainda não deve ser considerado pronto para dados reais até validar dispositivo, criptografia/ameaças, backup e recuperação.
 
 ## Testes

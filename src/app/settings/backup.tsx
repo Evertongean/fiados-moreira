@@ -3,7 +3,7 @@ import { UnavailableSettingScreen } from '@/features/settings/UnavailableSetting
 export default function BackupSettingsRoute() {
   return (
     <UnavailableSettingScreen
-      description="Backup, restauração e sincronização serão implementados após a camada de dados."
+      description="Backup e restauração ainda não estão disponíveis nesta etapa."
       title="Backup e restauração"
     />
   );

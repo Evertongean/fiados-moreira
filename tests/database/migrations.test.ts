@@ -23,6 +23,7 @@ describe('SQLite migrations and initialization', () => {
         'payment_reversals',
         'reminders',
         'settings',
+        // Retida apenas pelo histórico de migrations; o aplicativo não usa mais a fila.
         'sync_queue',
         'audit_logs',
         'collection_attempts',
@@ -74,7 +75,7 @@ describe('SQLite migrations and initialization', () => {
     rmSync(directory, { recursive: true, force: true });
   });
 
-  it('removes the debt vehicle link while preserving legacy and financial data', async () => {
+  it('updates an existing installation while preserving its workspace and financial data', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'fiados-moreira-upgrade-'));
     const path = join(directory, 'legacy.sqlite');
     const legacy = new DatabaseSync(path);
@@ -117,6 +118,9 @@ describe('SQLite migrations and initialization', () => {
     const upgraded = await createTestDatabase(path);
     const debtColumns = await upgraded.all<{ name: string }>('PRAGMA table_info(debts)');
     expect(debtColumns.map(({ name }) => name)).not.toContain('vehicle_id');
+    const localWorkspace = await new WorkspaceRepository(upgraded).initializeLocal();
+    expect(localWorkspace).toMatchObject({ id: 'workspace-legacy', name: 'Oficina legada' });
+    expect(await upgraded.get('select count(*) as count from workspaces')).toEqual({ count: 1 });
     expect(
       await upgraded.get('select id from vehicles where id = ?', ['vehicle-legacy']),
     ).not.toBeNull();

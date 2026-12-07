@@ -3,10 +3,8 @@ import { check, index, integer, text, sqliteTable } from 'drizzle-orm/sqlite-cor
 
 import { workspaces } from './workspaces';
 
-export const syncOperations = ['create', 'update', 'delete'] as const;
-export const syncStatuses = ['pending', 'processing', 'completed', 'failed'] as const;
-
-export const syncQueue = sqliteTable(
+// Compatibility-only mapping. No repository or service reads or writes this legacy table.
+export const legacySyncQueue = sqliteTable(
   'sync_queue',
   {
     id: text('id').primaryKey(),
@@ -15,8 +13,10 @@ export const syncQueue = sqliteTable(
       .references(() => workspaces.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
     entityType: text('entity_type').notNull(),
     entityId: text('entity_id').notNull(),
-    operation: text('operation', { enum: syncOperations }).notNull(),
-    status: text('status', { enum: syncStatuses }).notNull().default('pending'),
+    operation: text('operation', { enum: ['create', 'update', 'delete'] }).notNull(),
+    status: text('status', { enum: ['pending', 'processing', 'completed', 'failed'] })
+      .notNull()
+      .default('pending'),
     attempts: integer('attempts').notNull().default(0),
     lastErrorCode: text('last_error_code'),
     createdAt: text('created_at')

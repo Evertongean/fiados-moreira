@@ -13,12 +13,12 @@ Registros dispersos e dependentes de memória causam esquecimento de cobranças,
 - Centralizar clientes, serviços, peças, fiados, pagamentos e cobranças.
 - Mostrar saldo, situação e vencimento sem cálculo manual.
 - Tornar cobranças e consultas rápidas no celular.
-- Preservar o funcionamento essencial offline e sincronizar com segurança.
+- Funcionar imediatamente sem conta, login, internet ou servidor.
 - Manter histórico auditável e proteger informações pessoais e financeiras.
 
 ## Público-alvo
 
-O usuário inicial é o proprietário de uma oficina mecânica, que opera o aplicativo no dia a dia e precisa de uma interface simples, legível e rápida. Futuramente poderão existir outros usuários autorizados da oficina.
+O usuário é o proprietário de uma oficina mecânica, que opera o aplicativo no próprio aparelho e precisa de uma interface simples, legível e rápida.
 
 ## Requisitos funcionais planejados
 
@@ -35,9 +35,9 @@ O usuário inicial é o proprietário de uma oficina mecânica, que opera o apli
 | RF-09 | Agendar lembretes e notificações locais de cobrança.                     | Sim        |
 | RF-10 | Preparar mensagem de cobrança para envio pelo WhatsApp.                  | Sim        |
 | RF-11 | Gerar e compartilhar comprovante de pagamento.                           | Sim        |
-| RF-12 | Autenticar usuário e permitir desbloqueio biométrico local.              | Sim        |
-| RF-13 | Fazer backup, restauração e sincronização com a nuvem.                   | Sim        |
-| RF-14 | Funcionar offline nas operações essenciais.                              | Sim        |
+| RF-12 | Abrir diretamente no dashboard após preparar o banco local.              | Sim        |
+| RF-13 | Fazer backup e restauração local.                                        | Sim        |
+| RF-14 | Funcionar localmente sem internet em todas as operações internas.        | Sim        |
 | RF-15 | Permitir tema claro/escuro e preferências do aplicativo.                 | Sim        |
 
 ## Requisitos não funcionais
@@ -47,15 +47,15 @@ O usuário inicial é o proprietário de uma oficina mecânica, que opera o apli
 - **RNF-03 — Integridade:** valores em centavos inteiros; operações financeiras transacionais.
 - **RNF-04 — Disponibilidade:** cadastro, consulta e pagamento essenciais disponíveis offline.
 - **RNF-05 — Desempenho:** interações locais comuns devem responder sem espera perceptível; listas devem escalar com paginação/virtualização.
-- **RNF-06 — Sincronização:** processamento idempotente, observável e tolerante a repetição.
-- **RNF-07 — Segurança:** menor privilégio, armazenamento seguro de tokens, proteção de dados e ausência de segredos no bundle/repositório.
+- **RNF-06 — Idempotência:** operações repetidas não podem duplicar pagamentos ou estornos.
+- **RNF-07 — Segurança:** dados no sandbox do aplicativo, entradas validadas e ausência de credenciais ou segredos no bundle/repositório.
 - **RNF-08 — Acessibilidade:** contraste, alvos de toque, labels, ordem de leitura e suporte a escala de fonte.
 - **RNF-09 — Manutenibilidade:** TypeScript estrito, módulos coesos, testes e documentação atualizada.
 - **RNF-10 — Recuperação:** backup validado e restauração que preserve integridade e auditoria.
 
 ## Mapeamento preliminar de telas
 
-1. Inicialização e bloqueio/autenticação.
+1. Inicialização do banco local.
 2. Dashboard.
 3. Clientes: lista, busca, detalhes e formulário.
 4. Fiados: lista, detalhes, novo fiado e edição controlada.
@@ -64,12 +64,12 @@ O usuário inicial é o proprietário de uma oficina mecânica, que opera o apli
 7. Pesquisa e filtros globais.
 8. Lembretes e vencimentos.
 9. Relatórios.
-10. Backup, restauração e status da sincronização.
+10. Backup e restauração local.
 11. Configurações, segurança e aparência.
 
 ## Escopo da versão 1.0
 
-Inclui os RF-01 a RF-15 para um fluxo de uso individual da oficina, com base local como fonte operacional, sincronização com Supabase, auditoria financeira e build para Android/iOS. Colaboração multiempresa, emissão fiscal, estoque, ordens de serviço completas, pagamentos online e integrações contábeis não fazem parte da 1.0.
+Inclui os RF-01 a RF-15 para um fluxo de uso individual da oficina, com SQLite como única fonte persistente, auditoria financeira local e distribuição direta por APK Android. A compatibilidade web serve apenas a testes de interface. Contas, servidores, sincronização em nuvem, colaboração multiempresa, emissão fiscal, estoque, ordens de serviço completas, pagamentos online e integrações contábeis não fazem parte da 1.0.
 
 ## Funcionalidades futuras
 
@@ -83,13 +83,13 @@ Inclui os RF-01 a RF-15 para um fluxo de uso individual da oficina, com base loc
 
 - O usuário consegue concluir clientes → fiado → pagamentos até quitação.
 - Saldos e estados obedecem integralmente às regras documentadas.
-- Operações essenciais criadas offline persistem após reiniciar o app e sincronizam sem duplicação.
+- Operações locais persistem após reiniciar ou atualizar o aplicativo sem duplicação.
 - Alterações, pagamentos e estornos financeiros possuem trilha de auditoria.
 - Backup e restauração são validados em cenário de teste.
 - Fluxos críticos têm testes automatizados e não apresentam erros no TypeScript, ESLint ou Expo Doctor.
 - Nenhum segredo real ou dado pessoal de teste é versionado.
-- Android e iOS atendem aos critérios essenciais de acessibilidade e possuem builds de lançamento validados.
+- O APK Android atende aos critérios essenciais de acessibilidade e possui build de lançamento validado.
 
 ## Estado atual
 
-A fundação Expo, o Design System, a navegação, a infraestrutura local SQLite/Drizzle e os fluxos de clientes e fiados funcionam offline e respeitam o workspace. Clientes com saldo não podem ser arquivados. Autenticação, sincronização e backup permanecem planejados.
+A fundação Expo, o Design System, a navegação, a infraestrutura local SQLite/Drizzle e os fluxos financeiros funcionam sem serviços externos e respeitam o workspace. O aplicativo abre diretamente no dashboard depois da inicialização local. Backup e restauração permanecem planejados.
