@@ -37,6 +37,8 @@ A revisão de 2026-11-29 após adicionar `react-native-qrcode-svg` 6.3.56 mantev
 
 A simplificação local do Prompt 17 removeu cliente remoto, CLI de nuvem, polyfill de URL, SecureStore e Local Authentication porque não restaram consumidores locais independentes. O aplicativo não armazena e-mail, senha, token ou sessão. O SQLite continua protegido pelo sandbox do sistema operacional, mas não possui criptografia própria; esse risco permanece para a etapa de hardening local.
 
+Em 7 de dezembro de 2026, a auditoria detectou um alerta crítico transitivo em `cross-spawn` 7.0.6, usado pelo tooling Expo/ESLint/Jest. Foi aplicado um override mínimo para 7.1.2, versão corrigida e compatível com os consumidores da linha 7; a nova execução removeu achados altos/críticos e voltou a reportar 20 avisos moderados nas cadeias `glob`/`minimatch` já aceitas acima. `npm audit fix --force` continua proibido porque sugere downgrades incompatíveis de Expo/Jest.
+
 Referências: [advisory do Minimatch](https://github.com/isaacs/minimatch/security/advisories/GHSA-g3hv-75wg-m249) e [advisory do Glob](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4).
 
 ## Pendência de tooling
