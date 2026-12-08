@@ -109,7 +109,7 @@ SQLite é a única fonte persistente. A lista e o perfil recarregam ao receber f
 - nenhum dado pessoal real nos testes;
 - nenhum serviço externo, permissão ou credencial;
 - orientação explícita para não registrar dados sensíveis nas observações;
-- arquivo no sandbox privado do app, ainda sem criptografia própria, backup validado ou recuperação.
+- arquivo no sandbox privado do app, com [backup e restauração local protegidos por senha](BACKUP.md).
 
 O armazenamento privado não representa conformidade integral com LGPD nem torna o aplicativo pronto para dados reais.
 
@@ -132,7 +132,7 @@ Os testes SQLite usam `node:sqlite`, banco isolado e o SQL versionado real. Eles
 ## Limitações e próximos módulos
 
 - Não há exclusão permanente ou anonimização.
-- Não há criptografia própria do arquivo, backup ou recuperação implementados.
+- O arquivo ativo do SQLite usa o sandbox do sistema. O arquivo exportado usa criptografia autenticada.
 - Testes manuais Android/iOS, TalkBack/VoiceOver e telas pequenas continuam pendentes.
 - A busca em memória deve ser medida antes de volumes muito altos.
 - Fiados, pagamentos, histórico consolidado e dashboard estão conectados. Relatórios gerais permanecem em etapa posterior.

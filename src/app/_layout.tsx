@@ -14,6 +14,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastProvider } from '@/components/ui/Toast';
 import { DatabaseProvider } from '@/database/DatabaseProvider';
 import { NotificationProvider } from '@/features/notifications/NotificationProvider';
+import { useDatabase } from '@/hooks/useDatabase';
 import { useTheme } from '@/hooks/useTheme';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 
@@ -30,7 +31,7 @@ export default function RootLayout() {
 }
 
 function AppBootstrap() {
-  const { isReady, resolvedTheme, tokens } = useTheme();
+  const { isReady } = useTheme();
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
@@ -51,30 +52,39 @@ function AppBootstrap() {
 
   return (
     <DatabaseProvider>
-      <NotificationProvider>
-        <ToastProvider>
-          <StatusBar style={resolvedTheme === 'dark' ? 'light' : 'dark'} />
-          <Stack
-            screenOptions={{
-              animation: 'slide_from_right',
-              contentStyle: { backgroundColor: tokens.colors.background },
-              headerShown: false,
-            }}
-          >
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="customers" />
-            <Stack.Screen name="debts" />
-            <Stack.Screen name="payments" />
-            <Stack.Screen name="notifications" />
-            <Stack.Screen name="collections" />
-            <Stack.Screen name="settings" />
-            <Stack.Screen name="reports" />
-            <Stack.Screen name="search" />
-            <Stack.Screen name="dev" />
-            <Stack.Screen name="+not-found" options={{ animation: 'fade' }} />
-          </Stack>
-        </ToastProvider>
-      </NotificationProvider>
+      <ToastProvider>
+        <AppNavigator />
+      </ToastProvider>
     </DatabaseProvider>
+  );
+}
+
+function AppNavigator() {
+  const { revision } = useDatabase();
+  const { resolvedTheme, tokens } = useTheme();
+
+  return (
+    <NotificationProvider key={revision}>
+      <StatusBar style={resolvedTheme === 'dark' ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          animation: 'slide_from_right',
+          contentStyle: { backgroundColor: tokens.colors.background },
+          headerShown: false,
+        }}
+      >
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="customers" />
+        <Stack.Screen name="debts" />
+        <Stack.Screen name="payments" />
+        <Stack.Screen name="notifications" />
+        <Stack.Screen name="collections" />
+        <Stack.Screen name="settings" />
+        <Stack.Screen name="reports" />
+        <Stack.Screen name="search" />
+        <Stack.Screen name="dev" />
+        <Stack.Screen name="+not-found" options={{ animation: 'fade' }} />
+      </Stack>
+    </NotificationProvider>
   );
 }

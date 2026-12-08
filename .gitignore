@@ -39,6 +39,7 @@ credentials.json
 *.sqlite3-shm
 *.sqlite-backup
 *.db-backup
+*.fmbak
 *.dump
 
 # Tests, logs, caches, and temporary files

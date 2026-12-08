@@ -4,8 +4,7 @@ import { join } from 'node:path';
 
 import { NodeSqlExecutor } from './NodeSqlExecutor';
 
-export async function createTestDatabase(path = ':memory:'): Promise<NodeSqlExecutor> {
-  const sqlite = new DatabaseSync(path);
+export function migrateTestDatabase(sqlite: DatabaseSync, version = Infinity): void {
   sqlite.exec('PRAGMA foreign_keys = OFF;');
   sqlite.exec(`create table if not exists __drizzle_migrations (
     id integer primary key autoincrement, hash text not null, created_at numeric
@@ -20,7 +19,7 @@ export async function createTestDatabase(path = ':memory:'): Promise<NodeSqlExec
     .get() as { createdAt: number } | undefined;
   sqlite.exec('BEGIN');
   try {
-    for (const entry of journal.entries) {
+    for (const entry of journal.entries.slice(0, version)) {
       if (!latest || latest.createdAt < entry.when) {
         const migration = readFileSync(join(process.cwd(), 'drizzle', `${entry.tag}.sql`), 'utf8');
         for (const statement of migration.split('--> statement-breakpoint')) {
@@ -37,6 +36,15 @@ export async function createTestDatabase(path = ':memory:'): Promise<NodeSqlExec
     if (violations.length) throw new Error('Migration produced foreign key violations.');
   } catch (error) {
     if (sqlite.isTransaction) sqlite.exec('ROLLBACK');
+    throw error;
+  }
+}
+
+export async function createTestDatabase(path = ':memory:'): Promise<NodeSqlExecutor> {
+  const sqlite = new DatabaseSync(path);
+  try {
+    migrateTestDatabase(sqlite);
+  } catch (error) {
     sqlite.close();
     throw error;
   }

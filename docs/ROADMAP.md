@@ -68,8 +68,12 @@ As caixas indicam implementação efetiva, não apenas documentação. Cada etap
   - [x] Manter compatibilidade web para testes de interface sem alterar o alvo APK.
   - [x] Cobrir primeira instalação, reabertura e atualização preservadora com testes automatizados locais.
   - [ ] Validar primeira instalação sem internet e atualização sobre uma instalação real em dispositivo Android.
-- [ ] **Prompt 18 — Backup e restauração**
-  - [ ] Formato versionado, integridade e fluxo de recuperação.
+- [ ] **Prompt 18 — Backup e restauração** (implementação concluída, aceite Android pendente)
+  - [x] Arquivo `.fmbak` versionado, autenticado e criptografado por senha.
+  - [x] Exportação consistente, salvamento e compartilhamento nativos, importação com prévia e confirmação.
+  - [x] Cópia de segurança, substituição transacional, compatibilidade de schema e reagendamento local.
+  - [x] Testes de integridade, preservação financeira, recuperação e rollback em SQLite isolado.
+  - [ ] Validar seletor, folha de compartilhamento, lembretes e transferência do APK entre duas instalações Android.
 - [ ] **Prompt 20 — Segurança e auditoria**
   - [ ] Hardening local, trilha financeira e revisão de privacidade.
 - [ ] **Prompt 21 — Configurações**

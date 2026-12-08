@@ -11,7 +11,9 @@ import {
 } from 'react';
 import { AppState } from 'react-native';
 
+import { BACKUP_DEVICE_RESET_KEY } from '@/features/backup/backupSettings';
 import { useDatabase } from '@/hooks/useDatabase';
+import { reconcileBackupNotifications } from '@/services/backup/ExpoBackupReminder';
 import { configureForegroundNotifications } from '@/services/notifications/ExpoNotificationGateway';
 
 interface NotificationContextValue {
@@ -37,8 +39,8 @@ export function NotificationProvider({ children }: PropsWithChildren) {
 
   const refreshNotifications = useCallback(async () => {
     if (!reconciling.current) {
-      reconciling.current = services.reminders
-        .reconcile(workspace.id, workspace.timezone)
+      reconciling.current = reconcileBackupNotifications(repositories.settings, workspace.id)
+        .then(() => services.reminders.reconcile(workspace.id, workspace.timezone))
         .then(async () => {
           setUnreadCount(await repositories.reminders.countUnread(workspace.id));
         })
@@ -48,13 +50,20 @@ export function NotificationProvider({ children }: PropsWithChildren) {
         });
     }
     await reconciling.current;
-  }, [repositories.reminders, services.reminders, workspace.id, workspace.timezone]);
+  }, [
+    repositories.reminders,
+    repositories.settings,
+    services.reminders,
+    workspace.id,
+    workspace.timezone,
+  ]);
 
   const openResponse = useCallback(
     async (response: Notifications.NotificationResponse) => {
       const data = response.notification.request.content.data;
       const notificationWorkspaceId = getDataValue(data, 'workspaceId');
       if (notificationWorkspaceId !== workspace.id) return;
+      if (await repositories.settings.get<boolean>(workspace.id, BACKUP_DEVICE_RESET_KEY)) return;
       const reminderId = getDataValue(data, 'reminderId');
       const debtId = getDataValue(data, 'debtId');
       const type = getDataValue(data, 'type');
@@ -70,27 +79,30 @@ export function NotificationProvider({ children }: PropsWithChildren) {
       if (debtId) router.push({ pathname: '/debts/[id]', params: { id: debtId } });
       else if (type === 'weekly_summary') router.push('/notifications');
     },
-    [repositories.reminders, router, workspace.id],
+    [repositories.reminders, repositories.settings, router, workspace.id],
   );
 
   useEffect(() => {
     configureForegroundNotifications();
-    void refreshNotifications();
     const received = Notifications.addNotificationReceivedListener((notification) => {
       const data = notification.request.content.data;
       const reminderId = getDataValue(data, 'reminderId');
       if (getDataValue(data, 'workspaceId') === workspace.id && reminderId) {
-        void repositories.reminders
-          .markDelivered(workspace.id, reminderId)
-          .then(() => repositories.reminders.countUnread(workspace.id))
-          .then(setUnreadCount)
+        void repositories.settings
+          .get<boolean>(workspace.id, BACKUP_DEVICE_RESET_KEY)
+          .then(async (shouldReset) => {
+            if (shouldReset) return;
+            await repositories.reminders.markDelivered(workspace.id, reminderId);
+            setUnreadCount(await repositories.reminders.countUnread(workspace.id));
+          })
           .catch(() => undefined);
       }
     });
     const response = Notifications.addNotificationResponseReceivedListener((value) => {
       void openResponse(value).catch(() => undefined);
     });
-    void Notifications.getLastNotificationResponseAsync()
+    void refreshNotifications()
+      .then(() => Notifications.getLastNotificationResponseAsync())
       .then(async (lastResponse) => {
         if (!lastResponse) return;
         await openResponse(lastResponse);
@@ -105,7 +117,13 @@ export function NotificationProvider({ children }: PropsWithChildren) {
       response.remove();
       appState.remove();
     };
-  }, [openResponse, refreshNotifications, repositories.reminders, workspace.id]);
+  }, [
+    openResponse,
+    refreshNotifications,
+    repositories.reminders,
+    repositories.settings,
+    workspace.id,
+  ]);
 
   return (
     <NotificationContext.Provider value={{ unreadCount, refreshNotifications }}>

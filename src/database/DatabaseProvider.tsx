@@ -22,6 +22,8 @@ import { ExpoNotificationGateway } from '@/services/notifications/ExpoNotificati
 import { ExpoPaymentReceiptPdfGateway } from '@/services/receipts/ExpoPaymentReceiptPdfGateway';
 import { ExpoReportFileGateway } from '@/services/reports/ExpoReportFileGateway';
 import { ReactNativeWhatsAppGateway } from '@/services/whatsapp/ReactNativeWhatsAppGateway';
+import { useNewDebtDraftStore } from '@/stores/newDebtDraftStore';
+import { usePaymentDraftStore } from '@/stores/paymentDraftStore';
 
 import {
   initializeDatabase,
@@ -42,11 +44,14 @@ import { ReminderRepository } from './repositories/reminder.repository';
 import { ReportRepository } from './repositories/report.repository';
 import { SettingsRepository } from './repositories/settings.repository';
 import { WorkspaceRepository } from './repositories/workspace.repository';
+import type { WorkspaceRow } from './schema';
 
 export type DatabaseStatus = 'initializing' | 'ready' | 'error';
 
 export interface DatabaseContextValue extends DatabaseEnvironment {
   status: 'ready';
+  revision: number;
+  activateRestoredWorkspace: (workspace: WorkspaceRow) => void;
   repositories: {
     workspaces: WorkspaceRepository;
     customers: CustomerRepository;
@@ -80,6 +85,14 @@ export const DatabaseContext = createContext<DatabaseContextValue | null>(null);
 export function DatabaseProvider({ children }: PropsWithChildren) {
   const [status, setStatus] = useState<DatabaseStatus>('initializing');
   const [environment, setEnvironment] = useState<DatabaseEnvironment | null>(null);
+  const [revision, setRevision] = useState(0);
+
+  const activateRestoredWorkspace = useCallback((workspace: WorkspaceRow) => {
+    useNewDebtDraftStore.getState().reset();
+    usePaymentDraftStore.getState().reset();
+    setEnvironment((current) => (current ? { ...current, workspace } : current));
+    setRevision((current) => current + 1);
+  }, []);
 
   const load = useCallback(() => {
     void initializeDatabase().then(
@@ -115,6 +128,8 @@ export function DatabaseProvider({ children }: PropsWithChildren) {
     return {
       ...environment,
       status: 'ready',
+      revision,
+      activateRestoredWorkspace,
       repositories: {
         workspaces: new WorkspaceRepository(executor),
         customers: new CustomerRepository(executor),
@@ -142,7 +157,7 @@ export function DatabaseProvider({ children }: PropsWithChildren) {
         reportExport: new ReportExportService(new ExpoReportFileGateway()),
       },
     };
-  }, [environment, status]);
+  }, [activateRestoredWorkspace, environment, revision, status]);
 
   if (status === 'initializing') {
     return (

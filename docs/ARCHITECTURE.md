@@ -205,3 +205,9 @@ Jest 30, `jest-expo` e React Native Testing Library foram antecipados no Prompt 
 - A fila legada de sincronização ficou somente com um mapeamento de compatibilidade, sem relação ou fluxo operacional, para evitar perda por migration destrutiva.
 - A compatibilidade web para testes de interface foi preservada sem alterar o alvo de distribuição por APK.
 - Biometria e PIN foram removidos porque a implementação existente dependia do vínculo remoto; nenhum mecanismo de autenticação novo foi introduzido.
+
+## Decisões do Prompt 18 — backup e restauração
+
+- O domínio gera uma captura transacional do SQLite, protegida por senha em um [arquivo `.fmbak`](BACKUP.md).
+- A importação valida linhas e relacionamentos em memória usando as migrations versionadas. Uma única transação de produção grava a cópia de recuperação antes de substituir qualquer linha.
+- O SQLite confirma os registros antes de recarregar as telas e reagendar as notificações. Os adaptadores de arquivos e notificações ficam separados dos cálculos financeiros.

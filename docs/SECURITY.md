@@ -9,6 +9,10 @@
 
 Vulnerabilidades devem ser avaliadas por alcance, explorabilidade e correção compatível. Uma exceção temporária precisa registrar origem, impacto e condição de revisão.
 
+## Backup local
+
+O formato `.fmbak` usa [Noble Ciphers](https://github.com/paulmillr/noble-ciphers/tree/1.3.0) e [Noble Hashes](https://github.com/paulmillr/noble-hashes/tree/1.8.0) para AES-256-GCM e PBKDF2-HMAC-SHA-256. São bibliotecas JavaScript auditadas e a codificação UTF-8 usa as APIs do Hermes no Expo SDK 58. A importação usa o [Expo DocumentPicker compatível com o SDK 58](https://docs.expo.dev/versions/v58.0.0/sdk/document-picker/). Consulte [Backup e restauração](BACKUP.md) para o modelo de recuperação e o limite de tamanho.
+
 ## Exceções transitivas — revisão de 2026-11-25
 
 `npm audit --omit=dev` reportou 20 entradas moderadas e nenhuma vulnerabilidade alta ou crítica. O relatório inclui duas cadeias de tooling:

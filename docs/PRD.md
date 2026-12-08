@@ -92,4 +92,4 @@ Inclui os RF-01 a RF-15 para um fluxo de uso individual da oficina, com SQLite c
 
 ## Estado atual
 
-A fundação Expo, o Design System, a navegação, a infraestrutura local SQLite/Drizzle e os fluxos financeiros funcionam sem serviços externos e respeitam o workspace. O aplicativo abre diretamente no dashboard depois da inicialização local. Backup e restauração permanecem planejados.
+A fundação Expo, o Design System, a navegação, a infraestrutura local SQLite/Drizzle e os fluxos financeiros funcionam sem serviços externos e respeitam o workspace. O aplicativo abre diretamente no dashboard depois da inicialização local. Exportação criptografada e restauração local estão implementadas e aguardam aceite em dispositivo Android.

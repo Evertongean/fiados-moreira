@@ -1,10 +1,5 @@
-import { UnavailableSettingScreen } from '@/features/settings/UnavailableSettingScreen';
+import { BackupScreen } from '@/features/backup/BackupScreen';
 
 export default function BackupSettingsRoute() {
-  return (
-    <UnavailableSettingScreen
-      description="Backup e restauração ainda não estão disponíveis nesta etapa."
-      title="Backup e restauração"
-    />
-  );
+  return <BackupScreen />;
 }

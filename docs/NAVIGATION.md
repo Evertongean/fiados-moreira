@@ -64,7 +64,7 @@ As tabs usam `backBehavior="history"`, cores dos tokens semânticos, área segur
 | Notificações          | `/settings/notifications` | Permissão, frequência e privacidade   | Funcional       | Prompt 12/21              |
 | Mensagens de cobrança | `/settings/collections`   | Modelos locais de cobrança            | Funcional       | Prompt 13/21              |
 | Pix                   | `/settings/pix`           | Chave local para cobranças Pix        | Funcional       | Prompt 08/21              |
-| Backup                | `/settings/backup`        | Backup e restauração futuros          | Estrutural      | Prompt 18/21              |
+| Backup                | `/settings/backup`        | Exportação e restauração local        | Funcional       | Prompt 18                 |
 | Sobre                 | `/settings/about`         | Identidade e versão real              | Implementada    | Prompt 03                 |
 | Galeria               | `/dev/design-system`      | Demonstração do Design System         | Desenvolvimento | Prompt 02                 |
 | Não encontrada        | qualquer rota inexistente | Retorno seguro ao início              | Implementada    | Prompt 03                 |

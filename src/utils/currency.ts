@@ -14,6 +14,13 @@ export function formatBRLCents(cents: number): string {
     throw new RangeError('O valor em centavos deve ser um inteiro seguro dentro do limite aceito.');
   }
 
+  return formatBRLTotalCents(cents);
+}
+
+export function formatBRLTotalCents(cents: number): string {
+  if (!Number.isSafeInteger(cents)) {
+    throw new RangeError('O total em centavos deve ser um inteiro seguro.');
+  }
   const absoluteCents = Math.abs(cents);
   const wholeReais = Math.floor(absoluteCents / 100);
   const fraction = String(absoluteCents % 100).padStart(2, '0');

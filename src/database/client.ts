@@ -10,6 +10,7 @@ import { ExpoSqlExecutor } from './executor';
 import { WorkspaceRepository } from './repositories/workspace.repository';
 import * as schema from './schema';
 import type { WorkspaceRow } from './schema';
+import type { SqlExecutor } from './types/executor';
 
 export type AppDrizzleDatabase = ExpoSQLiteDatabase<typeof schema>;
 
@@ -21,6 +22,33 @@ export interface DatabaseEnvironment {
 }
 
 let environmentPromise: Promise<DatabaseEnvironment> | null = null;
+
+export const LOCAL_SCHEMA_VERSION = migrations.journal.entries.length;
+
+export async function withBackupScratch<T>(
+  version: number,
+  task: (executor: SqlExecutor, upgrade: () => Promise<void>) => Promise<T>,
+): Promise<T> {
+  const sqlite = await openDatabaseAsync(':memory:', { useNewConnection: true });
+  const database = drizzle(sqlite, { schema });
+  const apply = async (target: number) => {
+    await sqlite.execAsync('PRAGMA foreign_keys = OFF;');
+    try {
+      await migrate(database, {
+        ...migrations,
+        journal: { ...migrations.journal, entries: migrations.journal.entries.slice(0, target) },
+      });
+    } finally {
+      await sqlite.execAsync('PRAGMA foreign_keys = ON;');
+    }
+  };
+  try {
+    await apply(version);
+    return await task(new ExpoSqlExecutor(sqlite), () => apply(LOCAL_SCHEMA_VERSION));
+  } finally {
+    await sqlite.closeAsync();
+  }
+}
 
 async function configure(database: SQLiteDatabase): Promise<void> {
   await database.execAsync(`

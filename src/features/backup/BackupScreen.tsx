@@ -1,0 +1,465 @@
+import { getRandomBytesAsync } from 'expo-crypto';
+import { useFocusEffect } from 'expo-router';
+import {
+  Bike,
+  DatabaseBackup,
+  Download,
+  FileLock,
+  UserRound,
+  Wallet,
+  Banknote,
+  Upload,
+} from 'lucide-react-native';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { PageHeader, SectionHeader } from '@/components/navigation';
+import {
+  Alert,
+  AppText,
+  Button,
+  Card,
+  Divider,
+  Input,
+  RadioGroup,
+  Screen,
+  useToast,
+} from '@/components/ui';
+import { LOCAL_SCHEMA_VERSION, withBackupScratch } from '@/database/client';
+import type { BackupSummary } from '@/database/repositories/backup.repository';
+import { useDatabase } from '@/hooks/useDatabase';
+import { useTheme } from '@/hooks/useTheme';
+import { ExpoBackupFiles } from '@/services/backup/ExpoBackupFiles';
+import {
+  ensureBackupReminder,
+  requestBackupReminderPermission,
+} from '@/services/backup/ExpoBackupReminder';
+import { spacing } from '@/theme/spacing';
+import { formatBRLTotalCents } from '@/utils/currency';
+
+import {
+  BackupCodec,
+  BackupError,
+  MAX_BACKUP_PASSWORD_LENGTH,
+  validateBackupPassword,
+} from './backupFormat';
+import { BackupService, type BackupFile, type BackupPreview } from './BackupService';
+import { BACKUP_FREQUENCY_KEY, isBackupFrequency, type BackupFrequency } from './backupSettings';
+
+type Flow =
+  | { kind: 'home' }
+  | { kind: 'export' }
+  | { kind: 'unlock'; name: string; bytes: Uint8Array }
+  | { kind: 'preview'; name: string; preview: BackupPreview };
+
+const REFRESH_OPTIONS = [
+  { value: '1', label: 'Todos os dias' },
+  { value: '7', label: 'A cada 7 dias' },
+  { value: '15', label: 'A cada 15 dias' },
+  { value: '30', label: 'A cada 30 dias' },
+  { value: 'off', label: 'Desativado' },
+] as const;
+
+const RECORDS = [
+  { key: 'customers', label: 'Clientes', icon: UserRound },
+  { key: 'vehicles', label: 'Veículos', icon: Bike },
+  { key: 'debts', label: 'Fiados', icon: Wallet },
+  { key: 'payments', label: 'Pagamentos', icon: Banknote },
+] as const;
+
+const files = new ExpoBackupFiles();
+const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
+export function BackupScreen() {
+  const { executor, workspace, repositories, activateRestoredWorkspace } = useDatabase();
+  const { preference, setPreference, tokens } = useTheme();
+  const { showToast } = useToast();
+  const service = useMemo(
+    () =>
+      new BackupService(
+        executor,
+        LOCAL_SCHEMA_VERSION,
+        withBackupScratch,
+        new BackupCodec(getRandomBytesAsync),
+        files,
+      ),
+    [executor],
+  );
+  const [overview, setOverview] = useState<Awaited<ReturnType<BackupService['overview']>>>();
+  const [flow, setFlow] = useState<Flow>({ kind: 'home' });
+  const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const [error, setError] = useState<string>();
+  const [frequency, setFrequency] = useState<BackupFrequency>('off');
+  const [exported, setExported] = useState<BackupFile>();
+  const [recoveries, setRecoveries] = useState<BackupFile[]>([]);
+
+  const load = useCallback(async () => {
+    const [nextOverview, storedFrequency] = await Promise.all([
+      service.overview(workspace.id),
+      repositories.settings.get<unknown>(workspace.id, BACKUP_FREQUENCY_KEY),
+    ]);
+    setOverview(nextOverview);
+    setFrequency(isBackupFrequency(storedFrequency) ? storedFrequency : 'off');
+    setRecoveries(files.recoveryFiles());
+  }, [repositories.settings, service, workspace.id]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void load().catch(() => setError('Não foi possível carregar os dados de backup.'));
+    }, [load]),
+  );
+
+  function open(next: Flow) {
+    setError(undefined);
+    setPassword('');
+    setConfirmation('');
+    setFlow(next);
+  }
+
+  async function run(task: () => Promise<void>, fallback: string) {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError(undefined);
+    try {
+      await task();
+    } catch (cause) {
+      setError(cause instanceof BackupError ? cause.message : fallback);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
+  function exportBackup() {
+    void run(async () => {
+      validateBackupPassword(password);
+      if (password !== confirmation) throw new BackupError('A confirmação da senha não confere.');
+      const file = await service.export(workspace.id, password, preference);
+      setExported(file);
+      open({ kind: 'home' });
+      await load();
+      try {
+        await files.share(file);
+      } catch {
+        setError('O arquivo foi gerado. Use uma das opções abaixo para guardá-lo.');
+      }
+    }, 'Não foi possível gerar o backup. Verifique o espaço disponível.');
+  }
+
+  function pickBackup() {
+    void run(async () => {
+      const picked = await files.pick();
+      if (picked) open({ kind: 'unlock', ...picked });
+    }, 'Não foi possível ler o arquivo selecionado.');
+  }
+
+  function changeFrequency(value: BackupFrequency) {
+    void run(async () => {
+      if (value !== 'off' && !(await requestBackupReminderPermission())) {
+        throw new BackupError(
+          'Autorize notificações nos ajustes do aparelho para receber lembretes.',
+        );
+      }
+      await repositories.settings.set(workspace.id, BACKUP_FREQUENCY_KEY, value);
+      setFrequency(value);
+      await ensureBackupReminder(value).catch(() => {
+        throw new BackupError(
+          'Preferência salva. O app tentará agendar o lembrete ao voltar ao primeiro plano.',
+        );
+      });
+    }, 'Não foi possível atualizar o lembrete.');
+  }
+
+  const save = (file: BackupFile) =>
+    void run(async () => {
+      await files.saveToDirectory(file);
+      showToast({ title: 'Backup salvo na pasta selecionada.', variant: 'success' });
+    }, 'Não foi possível salvar o arquivo na pasta selecionada.');
+
+  const share = (file: BackupFile) =>
+    void run(() => files.share(file), 'Não foi possível compartilhar o arquivo.');
+
+  const layout = { gap: tokens.spacing[4] };
+  const errorAlert = error ? (
+    <Alert title="Não foi possível concluir" description={error} variant="error" />
+  ) : null;
+
+  if (flow.kind === 'preview') {
+    const { preview } = flow;
+    return (
+      <Screen scroll contentContainerStyle={layout}>
+        <AppText variant="h2">Restaurar backup</AppText>
+        <Alert
+          title="Arquivo validado"
+          description="Backup compatível e íntegro."
+          variant="success"
+        />
+        <Card variant="outlined">
+          <View style={styles.fields}>
+            <AppText variant="label">{flow.name}</AppText>
+            <AppText variant="caption" color="textMuted">
+              {dateFormat.format(new Date(preview.createdAt))}
+            </AppText>
+            <Divider />
+            {RECORDS.map(({ key, label }) => (
+              <View key={key} style={styles.line}>
+                <AppText color="textSecondary">{label}</AppText>
+                <AppText>{preview.summary[key]}</AppText>
+              </View>
+            ))}
+            <View style={styles.line}>
+              <AppText color="textSecondary">Total a receber</AppText>
+              <AppText weight="semibold">
+                {formatBRLTotalCents(preview.summary.totalReceivableCents)}
+              </AppText>
+            </View>
+          </View>
+        </Card>
+        <Alert
+          title="Atenção"
+          variant="warning"
+          description={`${preview.hasLocalData ? 'Existem registros neste aparelho, que serão substituídos.' : 'Nenhum registro cadastrado neste aparelho.'} Antes da restauração, será criada uma cópia de segurança protegida pela senha que você informou.`}
+        />
+        {errorAlert}
+        <Button
+          fullWidth
+          label="Confirmar restauração"
+          loading={busy}
+          onPress={() =>
+            void run(async () => {
+              const restored = await service.restore(preview, password, preference);
+              open({ kind: 'home' });
+              activateRestoredWorkspace(restored.workspace);
+              let appearanceSaved = true;
+              if (restored.theme) {
+                await setPreference(restored.theme).catch(() => {
+                  appearanceSaved = false;
+                });
+              }
+              showToast({
+                title: appearanceSaved
+                  ? 'Backup restaurado. Cópia de segurança disponível em Ajustes.'
+                  : 'Dados restaurados. Não foi possível salvar a aparência.',
+                variant: appearanceSaved ? 'success' : 'warning',
+              });
+            }, 'A restauração falhou. Seus dados foram mantidos.')
+          }
+        />
+        <Button
+          fullWidth
+          label="Cancelar"
+          variant="outline"
+          disabled={busy}
+          onPress={() => open({ kind: 'home' })}
+        />
+      </Screen>
+    );
+  }
+
+  if (flow.kind === 'export' || flow.kind === 'unlock') {
+    const exporting = flow.kind === 'export';
+    return (
+      <Screen scroll keyboardAware contentContainerStyle={layout}>
+        <AppText variant="h2">{exporting ? 'Exportar dados' : 'Abrir backup'}</AppText>
+        <AppText color="textSecondary">
+          {exporting
+            ? 'Escolha uma senha de pelo menos 12 caracteres. Guarde-a separadamente para conseguir restaurar o arquivo.'
+            : flow.name}
+        </AppText>
+        <Input
+          label="Senha do backup"
+          startIcon={FileLock}
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          editable={!busy}
+          maxLength={MAX_BACKUP_PASSWORD_LENGTH}
+          value={password}
+          onChangeText={setPassword}
+        />
+        {exporting ? (
+          <Input
+            label="Confirmar senha"
+            secureTextEntry
+            autoCapitalize="none"
+            autoCorrect={false}
+            editable={!busy}
+            maxLength={MAX_BACKUP_PASSWORD_LENGTH}
+            value={confirmation}
+            onChangeText={setConfirmation}
+          />
+        ) : null}
+        {errorAlert}
+        <Button
+          fullWidth
+          label={exporting ? 'Gerar e compartilhar backup' : 'Validar arquivo'}
+          loading={busy}
+          onPress={() => {
+            if (flow.kind === 'export') exportBackup();
+            else
+              void run(async () => {
+                const preview = await service.preview(flow.bytes, password);
+                setFlow({ kind: 'preview', name: flow.name, preview });
+              }, 'Não foi possível validar o backup.');
+          }}
+        />
+        <Button
+          fullWidth
+          label="Cancelar"
+          variant="outline"
+          disabled={busy}
+          onPress={() => open({ kind: 'home' })}
+        />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen scroll contentContainerStyle={layout}>
+      <PageHeader fallbackRoute="/settings" title="Backup e restauração" />
+      <Card style={{ backgroundColor: tokens.colors.primary }}>
+        <View style={styles.fields}>
+          <DatabaseBackup color={tokens.colors.primaryForeground} size={24} />
+          <AppText color="primaryForeground" variant="h3">
+            Proteja seus dados
+          </AppText>
+          <AppText color="primaryForeground" variant="bodySmall">
+            Exporte uma cópia antes de trocar de celular. Importe o arquivo no novo aparelho usando
+            a mesma senha.
+          </AppText>
+          <AppText color="primaryForeground" variant="caption">
+            Último backup gerado
+          </AppText>
+          <AppText color="primaryForeground" weight="semibold">
+            {overview?.lastExportAt
+              ? dateFormat.format(new Date(overview.lastExportAt))
+              : 'Nenhum backup registrado'}
+          </AppText>
+        </View>
+      </Card>
+      <SectionHeader title="Dados armazenados" />
+      <RecordCards summary={overview?.summary} />
+      <SectionHeader title="Gerenciar backup" />
+      {errorAlert}
+      <Card variant="outlined">
+        <View style={styles.fields}>
+          <AppText variant="label">Exportar dados</AppText>
+          <AppText color="textSecondary" variant="bodySmall">
+            Crie um arquivo protegido com todos os registros.
+          </AppText>
+          <Button
+            fullWidth
+            icon={Upload}
+            accessibilityLabel="Exportar backup"
+            label="Exportar backup"
+            disabled={busy}
+            onPress={() => open({ kind: 'export' })}
+          />
+          {exported ? (
+            <>
+              <AppText variant="caption">{exported.name}</AppText>
+              <Button
+                label="Salvar no celular"
+                variant="outline"
+                disabled={busy}
+                onPress={() => save(exported)}
+              />
+              <Button
+                label="Compartilhar arquivo"
+                variant="outline"
+                disabled={busy}
+                onPress={() => share(exported)}
+              />
+            </>
+          ) : null}
+          <Divider />
+          <AppText variant="label">Importar dados</AppText>
+          <AppText color="textSecondary" variant="bodySmall">
+            Confira o conteúdo do arquivo antes de restaurar.
+          </AppText>
+          <Button
+            fullWidth
+            icon={Download}
+            accessibilityLabel="Importar backup"
+            label="Importar backup"
+            variant="outline"
+            disabled={busy}
+            onPress={pickBackup}
+          />
+        </View>
+      </Card>
+      {recoveries.length ? (
+        <>
+          <SectionHeader title="Cópias de segurança" />
+          {recoveries.map((file) => (
+            <Card key={file.uri} variant="outlined">
+              <View style={styles.fields}>
+                <AppText variant="label">{file.name}</AppText>
+                <Button
+                  label="Abrir cópia de segurança"
+                  variant="outline"
+                  disabled={busy}
+                  onPress={() =>
+                    void run(
+                      async () =>
+                        open({ kind: 'unlock', name: file.name, bytes: await files.read(file) }),
+                      'A cópia de segurança não está disponível.',
+                    )
+                  }
+                />
+                <Button
+                  label="Compartilhar cópia"
+                  variant="outline"
+                  disabled={busy}
+                  onPress={() => share(file)}
+                />
+              </View>
+            </Card>
+          ))}
+        </>
+      ) : null}
+      <SectionHeader title="Lembrete de backup" />
+      <Card variant="outlined">
+        <RadioGroup
+          label="Lembrar de exportar meus dados"
+          options={REFRESH_OPTIONS.map((option) => ({ ...option, disabled: busy }))}
+          value={frequency}
+          onValueChange={changeFrequency}
+        />
+      </Card>
+      <Alert
+        title="Importante"
+        variant="warning"
+        description="Seus dados ficam neste dispositivo. Guarde uma cópia do arquivo em outro local antes de desinstalar o aplicativo ou trocar de aparelho."
+      />
+    </Screen>
+  );
+}
+
+function RecordCards({ summary }: { summary?: BackupSummary }) {
+  const { tokens } = useTheme();
+  return (
+    <View style={styles.grid}>
+      {RECORDS.map(({ key, label, icon: Icon }) => (
+        <Card key={key} variant="outlined" style={styles.gridItem}>
+          <Icon color={tokens.colors.primary} size={18} />
+          <AppText variant="h3">{summary?.[key] ?? '—'}</AppText>
+          <AppText color="textSecondary" variant="bodySmall">
+            {label}
+          </AppText>
+        </Card>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fields: { gap: spacing[3] },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
+  gridItem: { width: '48%', flexGrow: 1 },
+  line: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing[2] },
+});

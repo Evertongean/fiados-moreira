@@ -25,7 +25,7 @@ O aplicativo adota arquitetura exclusivamente local. Após inicializar o SQLite 
 ## Stack
 
 - Implementado: React Native 0.88, Expo SDK 58, TypeScript estrito, Expo Router, NativeWind 4/Tailwind CSS 3, Lucide React Native, React Native SVG/Reanimated, Inter/Expo Font, AsyncStorage para aparência, Zustand para rascunhos efêmeros, Expo SQLite, Drizzle ORM/Kit, Expo Crypto, Expo Notifications, Expo Clipboard, Expo Print/FileSystem/Sharing, React Hook Form, Zod, Jest 30, React Native Testing Library, ESLint e Prettier.
-- Planejado: backup/restauração local e EAS Build.
+- Planejado: EAS Build.
 
 Dependências planejadas serão adicionadas apenas quando houver uso real.
 
@@ -133,6 +133,7 @@ Nenhuma variável de ambiente, conta ou credencial é necessária para usar o ap
 - [PRD](docs/PRD.md)
 - [Arquitetura](docs/ARCHITECTURE.md)
 - [Banco de dados](docs/DATABASE.md)
+- [Backup e restauração](docs/BACKUP.md)
 - [Módulo de clientes](docs/CUSTOMERS.md)
 - [Módulo de fiados](docs/DEBTS.md)
 - [Módulo de pagamentos](docs/PAYMENTS.md)
@@ -151,3 +152,5 @@ Nenhuma variável de ambiente, conta ou credencial é necessária para usar o ap
 ## Status
 
 **Prompt 17 — Simplificação da arquitetura local:** infraestrutura remota e autenticação obrigatória foram removidas. SQLite/Drizzle, workspaces, dados financeiros, auditoria e migrations locais foram preservados; o dashboard é acessado diretamente após a inicialização do banco.
+
+**Prompt 18 — Backup e restauração:** arquivos `.fmbak` protegidos por senha podem ser salvos, compartilhados e validados antes de restaurar. A substituição transacional cria uma cópia de segurança recuperável dos dados atuais.

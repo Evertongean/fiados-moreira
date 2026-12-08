@@ -50,7 +50,7 @@ export function SettingsScreen() {
           icon={DatabaseBackup}
           onPress={() => router.push('/settings/backup')}
           title="Backup e restauração"
-          description="Indisponível nesta etapa"
+          description="Exporte ou restaure seus dados locais"
         />
       </SettingsSection>
       <SettingsSection title="Informações">

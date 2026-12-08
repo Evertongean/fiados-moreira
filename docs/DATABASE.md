@@ -4,7 +4,7 @@
 
 O Prompt 04 implementou a infraestrutura local com Expo SQLite 58, Drizzle ORM 0.45 e migrations versionadas. Os módulos de clientes, fiados e pagamentos usam esse banco. O arquivo persistente chama-se `fiados-moreira.db`, vive no armazenamento privado do aplicativo e é a fonte operacional offline.
 
-O banco é a única fonte persistente do aplicativo. A inicialização não depende de credenciais, rede ou servidor e preserva o arquivo, os workspaces e todos os registros existentes. Ainda não existem backup definitivo ou criptografia própria do arquivo.
+O banco é a única fonte persistente dos registros da oficina. A inicialização independe de credenciais, rede ou servidor e preserva o arquivo, os workspaces e todos os registros existentes. Os [backups locais](BACKUP.md) são criptografados por senha. O arquivo do banco tem a proteção do sandbox do aplicativo.
 
 ## Arquitetura
 
