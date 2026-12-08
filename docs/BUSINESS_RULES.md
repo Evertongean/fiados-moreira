@@ -87,8 +87,8 @@ As seguintes ações são atômicas: pagamento + auditoria; estorno + auditoria;
 ## Backup e restauração
 
 1. Backup deve ter versão de schema, metadados de integridade e proteção adequada.
-2. A restauração valida formato, versão, propriedade e integridade antes de substituir/mesclar dados.
-3. Restauração não pode duplicar pagamentos e deve preservar auditoria.
+2. A restauração local valida formato, versão, senha, integridade e vínculos antes da substituição integral.
+3. A restauração evita duplicatas, preserva a auditoria importada e registra a operação na mesma transação.
 4. O usuário recebe confirmação explícita antes de qualquer substituição de dados.
 
 ## Privacidade e segurança

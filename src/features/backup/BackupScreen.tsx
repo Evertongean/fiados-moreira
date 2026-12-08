@@ -1,5 +1,5 @@
 import { getRandomBytesAsync } from 'expo-crypto';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, usePreventRemove } from 'expo-router';
 import {
   Bike,
   DatabaseBackup,
@@ -21,6 +21,7 @@ import {
   Card,
   Divider,
   Input,
+  LoadingState,
   RadioGroup,
   Screen,
   useToast,
@@ -89,12 +90,14 @@ export function BackupScreen() {
   const [flow, setFlow] = useState<Flow>({ kind: 'home' });
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<string>();
+  const busy = progress !== undefined;
   const busyRef = useRef(false);
   const [error, setError] = useState<string>();
   const [frequency, setFrequency] = useState<BackupFrequency>('off');
   const [exported, setExported] = useState<BackupFile>();
   const [recoveries, setRecoveries] = useState<BackupFile[]>([]);
+  usePreventRemove(busy);
 
   const load = useCallback(async () => {
     const [nextOverview, storedFrequency] = await Promise.all([
@@ -108,8 +111,10 @@ export function BackupScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      void load().catch(() => setError('Não foi possível carregar os dados de backup.'));
-    }, [load]),
+      if (flow.kind === 'home') {
+        void load().catch(() => setError('Não foi possível carregar os dados de backup.'));
+      }
+    }, [flow.kind, load]),
   );
 
   function open(next: Flow) {
@@ -119,10 +124,10 @@ export function BackupScreen() {
     setFlow(next);
   }
 
-  async function run(task: () => Promise<void>, fallback: string) {
+  async function run(task: () => Promise<void>, fallback: string, label = 'Processando backup…') {
     if (busyRef.current) return;
     busyRef.current = true;
-    setBusy(true);
+    setProgress(label);
     setError(undefined);
     try {
       await task();
@@ -130,31 +135,33 @@ export function BackupScreen() {
       setError(cause instanceof BackupError ? cause.message : fallback);
     } finally {
       busyRef.current = false;
-      setBusy(false);
+      setProgress(undefined);
     }
   }
 
   function exportBackup() {
-    void run(async () => {
-      validateBackupPassword(password);
-      if (password !== confirmation) throw new BackupError('A confirmação da senha não confere.');
-      const file = await service.export(workspace.id, password, preference);
-      setExported(file);
-      open({ kind: 'home' });
-      await load();
-      try {
-        await files.share(file);
-      } catch {
-        setError('O arquivo foi gerado. Use uma das opções abaixo para guardá-lo.');
-      }
-    }, 'Não foi possível gerar o backup. Verifique o espaço disponível.');
+    void run(
+      async () => {
+        validateBackupPassword(password);
+        if (password !== confirmation) throw new BackupError('A confirmação da senha não confere.');
+        const file = await service.export(workspace.id, password, preference);
+        setExported(file);
+        open({ kind: 'home' });
+      },
+      'Não foi possível gerar o backup. Verifique o espaço disponível.',
+      'Gerando o backup criptografado…',
+    );
   }
 
   function pickBackup() {
-    void run(async () => {
-      const picked = await files.pick();
-      if (picked) open({ kind: 'unlock', ...picked });
-    }, 'Não foi possível ler o arquivo selecionado.');
+    void run(
+      async () => {
+        const picked = await files.pick();
+        if (picked) open({ kind: 'unlock', ...picked });
+      },
+      'Não foi possível ler o arquivo selecionado. Se ele estiver em um provedor externo, confira se está disponível no aparelho.',
+      'Abrindo o seletor e lendo o arquivo…',
+    );
   }
 
   function changeFrequency(value: BackupFrequency) {
@@ -175,18 +182,28 @@ export function BackupScreen() {
   }
 
   const save = (file: BackupFile) =>
-    void run(async () => {
-      await files.saveToDirectory(file);
-      showToast({ title: 'Backup salvo na pasta selecionada.', variant: 'success' });
-    }, 'Não foi possível salvar o arquivo na pasta selecionada.');
+    void run(
+      async () => {
+        if (await files.save(file)) {
+          showToast({ title: 'Backup salvo no local escolhido.', variant: 'success' });
+        }
+      },
+      'Não foi possível salvar e verificar o arquivo no local escolhido.',
+      'Salvando e conferindo o arquivo…',
+    );
 
   const share = (file: BackupFile) =>
-    void run(() => files.share(file), 'Não foi possível compartilhar o arquivo.');
+    void run(
+      () => files.share(file),
+      'Não foi possível compartilhar o arquivo.',
+      'Abrindo o compartilhamento…',
+    );
 
   const layout = { gap: tokens.spacing[4] };
   const errorAlert = error ? (
     <Alert title="Não foi possível concluir" description={error} variant="error" />
   ) : null;
+  const progressNotice = progress ? <LoadingState label={progress} /> : null;
 
   if (flow.kind === 'preview') {
     const { preview } = flow;
@@ -225,28 +242,33 @@ export function BackupScreen() {
           description={`${preview.hasLocalData ? 'Existem registros neste aparelho, que serão substituídos.' : 'Nenhum registro cadastrado neste aparelho.'} Antes da restauração, será criada uma cópia de segurança protegida pela senha que você informou.`}
         />
         {errorAlert}
+        {progressNotice}
         <Button
           fullWidth
           label="Confirmar restauração"
           loading={busy}
           onPress={() =>
-            void run(async () => {
-              const restored = await service.restore(preview, password, preference);
-              open({ kind: 'home' });
-              activateRestoredWorkspace(restored.workspace);
-              let appearanceSaved = true;
-              if (restored.theme) {
-                await setPreference(restored.theme).catch(() => {
-                  appearanceSaved = false;
+            void run(
+              async () => {
+                const restored = await service.restore(preview, password, preference);
+                open({ kind: 'home' });
+                activateRestoredWorkspace(restored.workspace);
+                let appearanceSaved = true;
+                if (restored.theme) {
+                  await setPreference(restored.theme).catch(() => {
+                    appearanceSaved = false;
+                  });
+                }
+                showToast({
+                  title: appearanceSaved
+                    ? 'Backup restaurado. Cópia de segurança disponível em Ajustes.'
+                    : 'Dados restaurados. Não foi possível salvar a aparência.',
+                  variant: appearanceSaved ? 'success' : 'warning',
                 });
-              }
-              showToast({
-                title: appearanceSaved
-                  ? 'Backup restaurado. Cópia de segurança disponível em Ajustes.'
-                  : 'Dados restaurados. Não foi possível salvar a aparência.',
-                variant: appearanceSaved ? 'success' : 'warning',
-              });
-            }, 'A restauração falhou. Seus dados foram mantidos.')
+              },
+              'A restauração falhou. Seus dados foram mantidos.',
+              'Criando a cópia de segurança e restaurando os dados…',
+            )
           }
         />
         <Button
@@ -294,17 +316,22 @@ export function BackupScreen() {
           />
         ) : null}
         {errorAlert}
+        {progressNotice}
         <Button
           fullWidth
-          label={exporting ? 'Gerar e compartilhar backup' : 'Validar arquivo'}
+          label={exporting ? 'Gerar backup' : 'Validar arquivo'}
           loading={busy}
           onPress={() => {
             if (flow.kind === 'export') exportBackup();
             else
-              void run(async () => {
-                const preview = await service.preview(flow.bytes, password);
-                setFlow({ kind: 'preview', name: flow.name, preview });
-              }, 'Não foi possível validar o backup.');
+              void run(
+                async () => {
+                  const preview = await service.preview(flow.bytes, password);
+                  setFlow({ kind: 'preview', name: flow.name, preview });
+                },
+                'Não foi possível validar o backup.',
+                'Conferindo a senha e validando os registros…',
+              );
           }}
         />
         <Button
@@ -345,6 +372,7 @@ export function BackupScreen() {
       <RecordCards summary={overview?.summary} />
       <SectionHeader title="Gerenciar backup" />
       {errorAlert}
+      {progressNotice}
       <Card variant="outlined">
         <View style={styles.fields}>
           <AppText variant="label">Exportar dados</AppText>
@@ -354,20 +382,20 @@ export function BackupScreen() {
           <Button
             fullWidth
             icon={Upload}
-            accessibilityLabel="Exportar backup"
-            label="Exportar backup"
+            accessibilityLabel="Exportar dados"
+            label="Exportar dados"
             disabled={busy}
             onPress={() => open({ kind: 'export' })}
           />
           {exported ? (
             <>
-              <AppText variant="caption">{exported.name}</AppText>
-              <Button
-                label="Salvar no celular"
-                variant="outline"
-                disabled={busy}
-                onPress={() => save(exported)}
+              <Alert
+                title="Backup gerado"
+                description="Escolha onde guardar o arquivo criptografado."
+                variant="success"
               />
+              <AppText variant="caption">{exported.name}</AppText>
+              <Button label="Salvar no celular" disabled={busy} onPress={() => save(exported)} />
               <Button
                 label="Compartilhar arquivo"
                 variant="outline"
@@ -384,9 +412,8 @@ export function BackupScreen() {
           <Button
             fullWidth
             icon={Download}
-            accessibilityLabel="Importar backup"
-            label="Importar backup"
-            variant="outline"
+            accessibilityLabel="Importar dados"
+            label="Importar dados"
             disabled={busy}
             onPress={pickBackup}
           />
@@ -416,6 +443,12 @@ export function BackupScreen() {
                   variant="outline"
                   disabled={busy}
                   onPress={() => share(file)}
+                />
+                <Button
+                  label="Salvar cópia no celular"
+                  variant="outline"
+                  disabled={busy}
+                  onPress={() => save(file)}
                 />
               </View>
             </Card>

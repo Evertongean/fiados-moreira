@@ -40,6 +40,18 @@ export function validateBackupPassword(password: string): void {
   }
 }
 
+export function assertBackupContainer(file: Uint8Array): void {
+  if (file.length > MAX_BACKUP_BYTES) throw new BackupError('O arquivo excede 32 MiB.');
+  if (
+    file.length <= HEADER_BYTES + TAG_BYTES ||
+    !MAGIC.every((byte, index) => file[index] === byte)
+  ) {
+    throw new BackupError('Selecione um arquivo .fmbak válido do Fiados Moreira.');
+  }
+  if (file[MAGIC.length] !== VERSION)
+    throw new BackupError('A versão deste arquivo é incompatível.');
+}
+
 function deriveKey(password: string, salt: Uint8Array) {
   validateBackupPassword(password);
   return pbkdf2Async(sha256, password, salt, { c: 600_000, dkLen: 32, asyncTick: 12 });
@@ -77,15 +89,7 @@ export class BackupCodec {
   }
 
   async open(file: Uint8Array, password: string): Promise<BackupData> {
-    if (file.length > MAX_BACKUP_BYTES) throw new BackupError('O arquivo excede 32 MiB.');
-    if (
-      file.length <= HEADER_BYTES + TAG_BYTES ||
-      !MAGIC.every((byte, index) => file[index] === byte)
-    ) {
-      throw new BackupError('Selecione um arquivo de backup válido do Fiados Moreira.');
-    }
-    if (file[MAGIC.length] !== VERSION)
-      throw new BackupError('A versão deste arquivo é incompatível.');
+    assertBackupContainer(file);
 
     const header = file.subarray(0, HEADER_BYTES);
     const salt = header.subarray(MAGIC.length + 1, HEADER_BYTES - NONCE_BYTES);

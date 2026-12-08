@@ -73,7 +73,14 @@ As caixas indicam implementação efetiva, não apenas documentação. Cada etap
   - [x] Exportação consistente, salvamento e compartilhamento nativos, importação com prévia e confirmação.
   - [x] Cópia de segurança, substituição transacional, compatibilidade de schema e reagendamento local.
   - [x] Testes de integridade, preservação financeira, recuperação e rollback em SQLite isolado.
-  - [ ] Validar seletor, folha de compartilhamento, lembretes e transferência do APK entre duas instalações Android.
+  - [x] Validar o seletor e a folha de compartilhamento em emulador Android no Prompt 19.
+  - [ ] Validar transferência e lembretes entre dois aparelhos físicos.
+- [x] **Prompt 19 — Segurança local e finalização do backup**
+  - [x] Diálogo Android de salvamento com conferência do arquivo gravado e permissões amplas bloqueadas.
+  - [x] Importação limitada em bytes, mensagens de progresso e bloqueio de restaurações repetidas na mesma confirmação.
+  - [x] Auditoria transacional, comparação de dados e saldos em SQLite independente, rollback e reabertura após interrupção.
+  - [x] Importação, saldo restaurado, gravação em Downloads, comparação do arquivo reexportado e folha de compartilhamento em emulador Android 14 sem rede.
+  - [ ] Validar o APK em dois aparelhos, com salvamento local, compartilhamento, importação e notificações.
 - [ ] **Prompt 20 — Segurança e auditoria**
   - [ ] Hardening local, trilha financeira e revisão de privacidade.
 - [ ] **Prompt 21 — Configurações**

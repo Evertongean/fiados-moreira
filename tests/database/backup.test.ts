@@ -1,4 +1,7 @@
 import { createDecipheriv, pbkdf2Sync, randomBytes, randomUUID } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 import { BackupRepository } from '@/database/repositories/backup.repository';
@@ -114,17 +117,43 @@ async function seed(db: SqlExecutor) {
 }
 
 async function exportSeed() {
-  const source = await createTestDatabase();
+  const directory = mkdtempSync(join(tmpdir(), 'fiados-backup-source-'));
+  const source = await createTestDatabase(join(directory, 'source.sqlite'));
   try {
-    const files = storage();
     const id = await seed(source);
-    const exported = await makeService(source, files).export(id, PASSWORD, 'dark');
-    const bytes = files.files.get(exported.uri)!;
+    const exported = await makeService(source, {
+      async write(name, bytes) {
+        const uri = join(directory, name);
+        writeFileSync(uri, bytes, { flag: 'wx' });
+        return { name, uri };
+      },
+    }).export(id, PASSWORD, 'dark');
+    expect(exported.name).toMatch(/\.fmbak$/);
+    const bytes = new Uint8Array(readFileSync(exported.uri));
     const data = await codec.open(bytes, PASSWORD);
     return { id, bytes, data };
   } finally {
     source.close();
+    rmSync(directory, { recursive: true });
   }
+}
+
+async function expectRestoredRecords(target: SqlExecutor, data: BackupData) {
+  const actual = await new BackupRepository(target).capture(VERSION);
+  const { audit_logs: events, ...records } = actual;
+  const { audit_logs: previous, ...expected } = data.tables;
+  expect(records).toEqual(expected);
+  expect(events?.slice(0, -1)).toEqual(previous);
+  const restore = events?.at(-1);
+  expect(restore).toMatchObject({
+    entity_type: 'backup',
+    action: 'restore',
+    operation_id: expect.any(String),
+  });
+  expect(JSON.parse(String(restore?.metadata_json))).toEqual({
+    source: 'local_file',
+    backupCreatedAt: data.createdAt,
+  });
 }
 
 describe('encrypted local backup', () => {
@@ -185,7 +214,8 @@ describe('encrypted local backup', () => {
       expect(result).toMatchObject({ workspace: { id: source.id }, theme: 'dark' });
       const recovered = await codec.open(files.files.get(result.recovery.uri)!, PASSWORD);
       expect(recovered.tables.workspaces?.[0]?.id).toBe(original.id);
-      expect(await new BackupRepository(target).capture(VERSION)).toEqual(source.data.tables);
+      await expectRestoredRecords(target, source.data);
+      expect(await new BackupRepository(target).summarize()).toEqual(preview.summary);
       expect(source.data.tables.settings).toEqual([
         expect.objectContaining({ key: 'payments.pix' }),
       ]);
@@ -210,13 +240,15 @@ describe('encrypted local backup', () => {
       const service = makeService(target, files);
       const first = await service.preview(source.bytes, PASSWORD);
       expect(first.hasLocalData).toBe(true);
-      const result = await service.restore(first, PASSWORD, 'light');
+      const pending = service.restore(first, PASSWORD, 'light');
+      await expect(service.restore(first, PASSWORD, 'light')).rejects.toThrow(/Valide o arquivo/);
+      const result = await pending;
       expect((await codec.open(files.files.get(result.recovery.uri)!, PASSWORD)).tables).toEqual(
         old,
       );
       const second = await service.preview(source.bytes, PASSWORD);
       await service.restore(second, PASSWORD, 'dark');
-      expect(await new BackupRepository(target).capture(VERSION)).toEqual(source.data.tables);
+      await expectRestoredRecords(target, source.data);
     } finally {
       target.close();
     }
@@ -328,13 +360,14 @@ describe('encrypted local backup', () => {
     }
   });
 
-  it('rolls back all tables if writing fails after rows have been deleted', async () => {
+  it('rolls back every table if writing the audit event fails after replacement', async () => {
     const target = await createTestDatabase();
     try {
       await seed(target);
       const before = await new BackupRepository(target).capture(VERSION);
       await target.exec(
-        `create trigger fail_restore before insert on payments begin select raise(abort, 'test failure'); end`,
+        `create trigger fail_restore before insert on audit_logs when new.entity_type = 'backup'
+         begin select raise(abort, 'test failure'); end`,
       );
       const files = storage();
       const service = makeService(target, files);
@@ -348,6 +381,35 @@ describe('encrypted local backup', () => {
       expect(await new BackupRepository(target).capture(VERSION)).toEqual(before);
     } finally {
       target.close();
+    }
+  });
+
+  it('recovers the old records after closing a WAL database during an uncommitted replacement', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'fiados-backup-interruption-'));
+    const path = join(directory, 'interrupted.sqlite');
+    try {
+      const target = await createTestDatabase(path);
+      let before: BackupData['tables'];
+      try {
+        await seed(target);
+        const repository = new BackupRepository(target);
+        before = await repository.capture(VERSION);
+        await target.exec('BEGIN IMMEDIATE');
+        await repository.clear();
+        await repository.importRows(source.data);
+        expect((await new WorkspaceRepository(target).getLocal())?.id).toBe(source.id);
+      } finally {
+        target.close();
+      }
+      const reopened = await createTestDatabase(path);
+      try {
+        expect(await new BackupRepository(reopened).capture(VERSION)).toEqual(before);
+        expect(await reopened.all('pragma foreign_key_check')).toEqual([]);
+      } finally {
+        reopened.close();
+      }
+    } finally {
+      rmSync(directory, { recursive: true });
     }
   });
 });

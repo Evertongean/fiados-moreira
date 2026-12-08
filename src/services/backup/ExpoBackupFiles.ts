@@ -1,12 +1,41 @@
+import { byteLength, fromByteArray, toByteArray } from 'base64-js';
+import { requireNativeModule } from 'expo';
 import { getDocumentAsync } from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import { Platform } from 'react-native';
 
-import { BackupError, MAX_BACKUP_BYTES } from '@/features/backup/backupFormat';
+import {
+  assertBackupContainer,
+  BackupError,
+  MAX_BACKUP_BYTES,
+} from '@/features/backup/backupFormat';
 import type { BackupFile, BackupStorage } from '@/features/backup/BackupService';
 import { createUuid } from '@/utils/uuid';
 
 const MIME_TYPE = 'application/octet-stream';
+const INITIAL_READ_BYTES = 64 * 1024;
+
+function androidDocuments() {
+  return requireNativeModule<{
+    readBase64(uri: string, length: number): Promise<string>;
+    saveBackup(name: string, encoded: string): Promise<boolean>;
+  }>('BackupDocuments');
+}
+
+async function readAndroidDocument(uri: string, reportedSize?: number): Promise<Uint8Array> {
+  if ((reportedSize ?? 0) > MAX_BACKUP_BYTES) throw new BackupError('O arquivo excede 32 MiB.');
+  const limit = MAX_BACKUP_BYTES + 1;
+  const initial = Math.min(limit, Math.max(INITIAL_READ_BYTES, (reportedSize ?? 0) + 1));
+  const documents = androidDocuments();
+  let encoded = await documents.readBase64(uri, initial);
+  if (initial < limit && byteLength(encoded) === initial) {
+    encoded = await documents.readBase64(uri, limit);
+  }
+  if (byteLength(encoded) > MAX_BACKUP_BYTES) throw new BackupError('O arquivo excede 32 MiB.');
+  if (!encoded) throw new BackupError('O arquivo está vazio ou indisponível.');
+  return toByteArray(encoded);
+}
 
 async function verifiedWrite(file: File, bytes: Uint8Array) {
   try {
@@ -70,15 +99,20 @@ export class ExpoBackupFiles implements BackupStorage {
   }
 
   async pick(): Promise<{ name: string; bytes: Uint8Array } | null> {
-    const result = await getDocumentAsync({ copyToCacheDirectory: true, type: '*/*' });
+    const copyToCacheDirectory = Platform.OS !== 'android';
+    const result = await getDocumentAsync({ copyToCacheDirectory, type: '*/*', multiple: false });
     if (result.canceled) return null;
     const asset = result.assets[0];
     if (!asset) return null;
     try {
       if ((asset.size ?? 0) > MAX_BACKUP_BYTES) throw new BackupError('O arquivo excede 32 MiB.');
-      return { name: asset.name, bytes: await this.read(asset) };
+      const bytes = copyToCacheDirectory
+        ? await this.read(asset)
+        : await readAndroidDocument(asset.uri, asset.size);
+      assertBackupContainer(bytes);
+      return { name: asset.name, bytes };
     } finally {
-      if (asset.uri.startsWith(`${Paths.cache.uri.replace(/\/$/, '')}/`)) {
+      if (copyToCacheDirectory && asset.uri.startsWith(`${Paths.cache.uri.replace(/\/$/, '')}/`)) {
         try {
           new File(asset.uri).delete();
         } catch {
@@ -91,17 +125,23 @@ export class ExpoBackupFiles implements BackupStorage {
   async share(file: BackupFile): Promise<void> {
     if (!(await Sharing.isAvailableAsync()))
       throw new BackupError('Compartilhamento indisponível neste aparelho.');
+    if (!new File(file.uri).exists)
+      throw new BackupError('O arquivo não está mais disponível. Gere outro backup.');
     await Sharing.shareAsync(file.uri, { mimeType: MIME_TYPE, dialogTitle: 'Compartilhar backup' });
   }
 
-  async saveToDirectory(file: BackupFile): Promise<void> {
-    const directory = await Directory.pickDirectoryAsync();
+  async save(file: BackupFile): Promise<boolean> {
     const bytes = await this.read(file);
+    if (Platform.OS === 'android') {
+      return androidDocuments().saveBackup(file.name, fromByteArray(bytes));
+    }
+    const directory = await Directory.pickDirectoryAsync();
     const names = new Set(directory.list().map((entry) => entry.name.toLowerCase()));
     const name = names.has(file.name.toLowerCase())
       ? `${file.name.slice(0, -'.fmbak'.length)}-${createUuid()}.fmbak`
       : file.name;
     const destination = directory.createFile(name, MIME_TYPE);
     await verifiedWrite(destination, bytes);
+    return true;
   }
 }

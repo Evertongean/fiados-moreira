@@ -13,6 +13,10 @@ Vulnerabilidades devem ser avaliadas por alcance, explorabilidade e correção c
 
 O formato `.fmbak` usa [Noble Ciphers](https://github.com/paulmillr/noble-ciphers/tree/1.3.0) e [Noble Hashes](https://github.com/paulmillr/noble-hashes/tree/1.8.0) para AES-256-GCM e PBKDF2-HMAC-SHA-256. São bibliotecas JavaScript auditadas e a codificação UTF-8 usa as APIs do Hermes no Expo SDK 58. A importação usa o [Expo DocumentPicker compatível com o SDK 58](https://docs.expo.dev/versions/v58.0.0/sdk/document-picker/). Consulte [Backup e restauração](BACKUP.md) para o modelo de recuperação e o limite de tamanho.
 
+O Prompt 19 usa um módulo Expo local para ler com limite e verificar gravações pelos fluxos do `ContentResolver`. O diálogo de salvamento concede acesso ao documento retornado. O `base64-js` converte os bytes criptografados entre o módulo e o JavaScript. A derivação da chave e o formato criptográfico do Prompt 18 continuam compatíveis. [Módulos Expo locais](https://docs.expo.dev/modules/get-started/) · [Storage Access Framework](https://developer.android.com/training/data-storage/shared/documents-files).
+
+Após a atualização dos patches do SDK 58, `npm audit --omit=dev` reportou 20 alertas moderados nas cadeias de tooling já documentadas, sem alertas altos ou críticos e sem ocorrências nos pacotes de backup.
+
 ## Exceções transitivas — revisão de 2026-11-25
 
 `npm audit --omit=dev` reportou 20 entradas moderadas e nenhuma vulnerabilidade alta ou crítica. O relatório inclui duas cadeias de tooling:

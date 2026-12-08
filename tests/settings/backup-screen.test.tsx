@@ -19,6 +19,12 @@ const mockPreview = {
   hasLocalData: true,
 };
 const mockRestore = jest.fn().mockResolvedValue({ workspace: { id: 'restored-workspace' } });
+const mockExport = jest
+  .fn()
+  .mockResolvedValue({ name: 'teste.fmbak', uri: 'file:///cache/teste.fmbak' });
+const mockSave = jest.fn();
+const mockShare = jest.fn();
+const mockToast = jest.fn();
 const mockActivate = jest.fn();
 const mockSettings = { get: jest.fn().mockResolvedValue('off') };
 const mockDb = {
@@ -30,10 +36,11 @@ const mockDb = {
 
 jest.mock('expo-router', () => ({
   useFocusEffect: (callback: () => void) => require('react').useEffect(callback, [callback]),
+  usePreventRemove: jest.fn(),
   useRouter: () => ({ canGoBack: () => false, replace: jest.fn() }),
 }));
 jest.mock('@/hooks/useDatabase', () => ({ useDatabase: () => mockDb }));
-jest.mock('@/components/ui/Toast', () => ({ useToast: () => ({ showToast: jest.fn() }) }));
+jest.mock('@/components/ui/Toast', () => ({ useToast: () => ({ showToast: mockToast }) }));
 jest.mock('@/features/notifications/NotificationProvider', () => ({
   useNotifications: () => ({ unreadCount: 0 }),
 }));
@@ -41,6 +48,7 @@ jest.mock('@/database/client', () => ({ LOCAL_SCHEMA_VERSION: 4 }));
 jest.mock('@/features/backup/BackupService', () => ({
   BackupService: jest.fn(() => ({
     overview: async () => ({ summary: mockSummary, lastExportAt: null }),
+    export: mockExport,
     preview: async () => mockPreview,
     restore: mockRestore,
   })),
@@ -49,11 +57,13 @@ jest.mock('@/services/backup/ExpoBackupReminder', () => ({}));
 jest.mock('@/services/backup/ExpoBackupFiles', () => ({
   ExpoBackupFiles: jest.fn(() => ({
     recoveryFiles: () => [],
+    save: (...args: unknown[]) => mockSave(...args),
+    share: (...args: unknown[]) => mockShare(...args),
     pick: async () => ({ name: 'teste.fmbak', bytes: Uint8Array.of(1) }),
   })),
 }));
 
-it('shows the validated summary and waits for an explicit replacement confirmation', async () => {
+async function renderBackup() {
   await renderWithTheme(
     <SafeAreaProvider
       initialMetrics={{
@@ -64,7 +74,13 @@ it('shows the validated summary and waits for an explicit replacement confirmati
       <BackupScreen />
     </SafeAreaProvider>,
   );
-  await fireEvent.press(screen.getByRole('button', { name: 'Importar backup' }));
+}
+
+beforeEach(() => jest.clearAllMocks());
+
+it('shows the validated summary and waits for an explicit replacement confirmation', async () => {
+  await renderBackup();
+  await fireEvent.press(screen.getByRole('button', { name: 'Importar dados' }));
   await fireEvent.changeText(
     await screen.findByLabelText('Senha do backup'),
     'Senha de teste offline',
@@ -78,4 +94,30 @@ it('shows the validated summary and waits for an explicit replacement confirmati
   await fireEvent.press(screen.getByRole('button', { name: 'Confirmar restauração' }));
   await waitFor(() => expect(mockActivate).toHaveBeenCalledWith({ id: 'restored-workspace' }));
   expect(mockRestore).toHaveBeenCalledWith(mockPreview, 'Senha de teste offline', 'light');
+});
+
+it('offers a generated file and confirms external saving only after verified writing', async () => {
+  await renderBackup();
+  await fireEvent.press(screen.getByRole('button', { name: 'Exportar dados' }));
+  await fireEvent.changeText(screen.getByLabelText('Senha do backup'), 'Senha de teste offline');
+  await fireEvent.changeText(screen.getByLabelText('Confirmar senha'), 'Senha de teste offline');
+  await fireEvent.press(screen.getByRole('button', { name: 'Gerar backup' }));
+  expect(await screen.findByText('Backup gerado')).toBeOnTheScreen();
+  expect(mockShare).not.toHaveBeenCalled();
+  expect(mockToast).not.toHaveBeenCalled();
+
+  mockSave.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  await fireEvent.press(screen.getByRole('button', { name: 'Salvar no celular' }));
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Salvar no celular' })).toBeEnabled(),
+  );
+  expect(mockSave).toHaveBeenCalledTimes(1);
+  expect(mockToast).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Salvar no celular' }));
+  await waitFor(() =>
+    expect(mockToast).toHaveBeenCalledWith({
+      title: 'Backup salvo no local escolhido.',
+      variant: 'success',
+    }),
+  );
 });

@@ -211,3 +211,9 @@ Jest 30, `jest-expo` e React Native Testing Library foram antecipados no Prompt 
 - O domínio gera uma captura transacional do SQLite, protegida por senha em um [arquivo `.fmbak`](BACKUP.md).
 - A importação valida linhas e relacionamentos em memória usando as migrations versionadas. Uma única transação de produção grava a cópia de recuperação antes de substituir qualquer linha.
 - O SQLite confirma os registros antes de recarregar as telas e reagendar as notificações. Os adaptadores de arquivos e notificações ficam separados dos cálculos financeiros.
+
+## Decisões do Prompt 19 — finalização do backup
+
+- O módulo Expo local usa o seletor de documentos do Android para salvar fora do sandbox. O acesso se limita ao destino escolhido, e o app só confirma o salvamento depois de comparar os bytes gravados.
+- A importação usa o seletor do Android e limita a leitura do documento no `ContentResolver`. O formato criptografado continua portátil entre instalações compatíveis.
+- A transação de restauração registra um evento de auditoria local depois de validar os registros importados. Uma falha nessa etapa também reverte a substituição.

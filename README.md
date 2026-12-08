@@ -154,3 +154,5 @@ Nenhuma variável de ambiente, conta ou credencial é necessária para usar o ap
 **Prompt 17 — Simplificação da arquitetura local:** infraestrutura remota e autenticação obrigatória foram removidas. SQLite/Drizzle, workspaces, dados financeiros, auditoria e migrations locais foram preservados; o dashboard é acessado diretamente após a inicialização do banco.
 
 **Prompt 18 — Backup e restauração:** arquivos `.fmbak` protegidos por senha podem ser salvos, compartilhados e validados antes de restaurar. A substituição transacional cria uma cópia de segurança recuperável dos dados atuais.
+
+**Prompt 19 — Finalização do backup:** o Android salva pelo seletor nativo com conferência dos bytes, a leitura da importação é limitada e a restauração registra auditoria local. Importação, restauração, salvamento em Downloads e folha de compartilhamento foram validados em emulador Android sem rede. A transferência entre aparelhos físicos continua pendente.
