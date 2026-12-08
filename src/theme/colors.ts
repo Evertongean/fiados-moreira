@@ -3,8 +3,10 @@ import type { SemanticColors } from '@/theme/types';
 export const brandColors = {
   dark: '#10271F',
   primary: '#184D37',
+  action: '#245640',
   accent: '#22C55E',
   white: '#FFFFFF',
+  danger: '#B91C1C',
   error: '#EF4444',
   warning: '#F59E0B',
   info: '#3B82F6',

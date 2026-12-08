@@ -2,10 +2,12 @@ import {
   Bell,
   CircleDollarSign,
   CreditCard,
+  Pencil,
+  Plus,
   Moon,
   MoreHorizontal,
-  Plus,
   Sun,
+  Trash2,
 } from 'lucide-react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { useState, type PropsWithChildren } from 'react';
@@ -165,21 +167,74 @@ export default function DesignSystemGallery() {
           </View>
         </GallerySection>
 
-        <GallerySection title="Botões">
-          <View style={styles.stack}>
-            <Button icon={Plus} label="Ação principal" onPress={() => undefined} />
-            <Button label="Contorno primário" onPress={() => undefined} variant="primaryOutline" />
-            <Button label="Ação secundária" onPress={() => undefined} variant="secondary" />
-            <Button label="Contorno" onPress={() => undefined} variant="outline" />
-            <Button label="Fantasma" onPress={() => undefined} variant="ghost" />
-            <Button
-              label="Destrutivo"
-              onPress={() => setDialogVisible(true)}
-              variant="destructive"
-            />
-            <Button label="Ação em texto" onPress={() => undefined} variant="link" />
-            <Button label="Carregando" loading onPress={() => undefined} />
-            <Button disabled label="Desabilitado" onPress={() => undefined} />
+        <GallerySection
+          description="Variantes e estados utilizados nas ações atuais do aplicativo."
+          title="Botões"
+        >
+          <View style={styles.buttonExamples}>
+            <ButtonExample title="Botão primário">
+              <Button fullWidth label="Salvar" onPress={() => undefined} size="lg" />
+            </ButtonExample>
+            <ButtonExample title="Botão secundário">
+              <Button
+                fullWidth
+                label="Registrar pagamento"
+                onPress={() => undefined}
+                size="lg"
+                variant="secondary"
+              />
+            </ButtonExample>
+            <ButtonExample title="Botão com contorno">
+              <Button
+                fullWidth
+                label="Cancelar"
+                onPress={() => undefined}
+                size="lg"
+                variant="outline"
+              />
+            </ButtonExample>
+            <ButtonExample title="Botão destrutivo">
+              <Button
+                fullWidth
+                icon={Trash2}
+                label="Excluir"
+                onPress={() => setDialogVisible(true)}
+                size="lg"
+                variant="destructive"
+              />
+            </ButtonExample>
+            <ButtonExample title="Botão de texto">
+              <Button
+                fullWidth
+                label="Ver detalhes"
+                onPress={() => undefined}
+                size="lg"
+                variant="ghost"
+              />
+            </ButtonExample>
+            <ButtonExample title="Botão com ícone">
+              <Button
+                fullWidth
+                icon={Plus}
+                label="Novo fiado"
+                onPress={() => undefined}
+                size="lg"
+              />
+            </ButtonExample>
+            <ButtonExample title="Botão somente com ícone">
+              <IconButton
+                accessibilityLabel="Editar"
+                icon={Pencil}
+                onPress={() => undefined}
+                size="lg"
+              />
+            </ButtonExample>
+            <ButtonExample title="Botão desabilitado">
+              <Button disabled fullWidth label="Confirmar" onPress={() => undefined} size="lg" />
+            </ButtonExample>
+            <ButtonExample title="Botão em carregamento">
+              <Button fullWidth label="Salvando..." loading onPress={() => undefined} size="lg" />
+            </ButtonExample>
           </View>
         </GallerySection>
 
@@ -382,11 +437,24 @@ function GallerySection({
   );
 }
 
+function ButtonExample({ title, children }: PropsWithChildren<{ title: string }>) {
+  return (
+    <View style={styles.buttonExample}>
+      <AppText color="textSecondary" variant="label" weight="semibold">
+        {title}
+      </AppText>
+      {children}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   page: { gap: 20, paddingHorizontal: 16, paddingBottom: 48 },
   section: { gap: 20, padding: 16, borderWidth: 1 },
   sectionHeader: { gap: 4 },
   stack: { gap: 12 },
+  buttonExamples: { gap: 20 },
+  buttonExample: { alignItems: 'flex-start', gap: 8, width: '100%' },
   inlineWrap: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
   darkBrand: { padding: 18 },
   swatchItem: { width: 88, gap: 6 },

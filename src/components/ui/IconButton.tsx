@@ -22,12 +22,33 @@ export function IconButton({
   ...props
 }: IconButtonProps) {
   const { tokens } = useTheme();
-  const foreground =
-    variant === 'destructive' ? tokens.colors.destructive : tokens.colors.foreground;
-  const background = variant === 'ghost' ? 'transparent' : tokens.colors.surfaceSecondary;
+  const palette = disabled
+    ? {
+        background: tokens.colors.disabled,
+        foreground: tokens.colors.foreground,
+        border: tokens.colors.disabled,
+      }
+    : variant === 'ghost'
+      ? {
+          background: 'transparent',
+          foreground: tokens.colors.primary,
+          border: 'transparent',
+        }
+      : variant === 'destructive'
+        ? {
+            background: tokens.colors.surfaceSecondary,
+            foreground: tokens.colors.destructive,
+            border: tokens.colors.destructive,
+          }
+        : {
+            background: tokens.colors.secondary,
+            foreground: tokens.colors.primary,
+            border: tokens.colors.secondary,
+          };
 
   return (
     <Pressable
+      {...props}
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       accessibilityState={{ disabled: Boolean(disabled) }}
@@ -39,17 +60,17 @@ export function IconButton({
           width: buttonSizes[size],
           height: buttonSizes[size],
           borderRadius: tokens.radius.full,
-          backgroundColor: background,
-          opacity: disabled ? 0.45 : pressed ? 0.68 : 1,
+          backgroundColor: palette.background,
+          borderColor: palette.border,
+          opacity: pressed && !disabled ? 0.68 : 1,
         },
       ]}
-      {...props}
     >
-      <Icon color={foreground} size={iconSizes[size]} strokeWidth={2.2} />
+      <Icon color={palette.foreground} size={iconSizes[size]} strokeWidth={2.2} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  base: { alignItems: 'center', justifyContent: 'center' },
+  base: { alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
 });

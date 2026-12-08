@@ -25,8 +25,10 @@ O arquivo oficial também é usado como ícone e imagem da splash screen na conf
 | --------- | --------- | --------------------------------------------------- |
 | `dark`    | `#10271F` | Base institucional e símbolo em superfícies claras. |
 | `primary` | `#184D37` | Marca e ação principal no tema claro.               |
+| `action`  | `#245640` | Preenchimento sólido dos botões principais.         |
 | `accent`  | `#22C55E` | Ênfase, foco e associação positiva.                 |
 | `white`   | `#FFFFFF` | Conteúdo de alto contraste.                         |
+| `danger`  | `#B91C1C` | Preenchimento sólido das ações destrutivas.         |
 | `error`   | `#EF4444` | Referência de erro da marca.                        |
 | `warning` | `#F59E0B` | Referência de atenção da marca.                     |
 | `info`    | `#3B82F6` | Referência informativa da marca.                    |
@@ -127,8 +129,8 @@ Feedbacks de pressão usam opacidade/escala discretas. Haptics é reservado a a�
 ### Base (`src/components/ui`)
 
 - `AppText`: tipografia semântica e acessível.
-- `Button`: `primary`, `primaryOutline`, `secondary`, `outline`, `ghost`, `destructive` e `link`; tamanhos `sm`, `md`, `lg` e `icon`; ícone, largura total, loading e disabled. A variante `primaryOutline` usa a superfície do tema com borda, ícone e texto na cor primária.
-- `IconButton`: ação somente com ícone, rótulo obrigatório e alvo de 40–56 pontos conforme tamanho.
+- `Button`: `primary`, `primaryOutline`, `secondary`, `outline`, `ghost`, `destructive` e `link`; tamanhos `sm`, `md`, `lg` e `icon`; ícone, largura total, loading e disabled. A ação principal usa o verde sólido `action`; contornos usam a cor primária do tema; loading preserva preenchimento, texto e indicador; disabled usa uma superfície cinza explícita. A variante `primaryOutline` usa a superfície do tema com borda, ícone e texto na cor primária.
+- `IconButton`: ação somente com ícone, rótulo obrigatório, fundo/borda explícitos e alvo de 40–56 pontos conforme tamanho.
 - `Input`: label acessível, ajuda, erro, ícones/acessório, foco, senha, teclados nativos, read-only, disabled e ref.
 - `TextArea`: entrada multilinha para observações.
 - `CurrencyInput`: apresentação BRL e contrato externo em centavos inteiros.
@@ -192,6 +194,8 @@ TalkBack/VoiceOver e contraste devem ser novamente inspecionados em dispositivo 
 ## Galeria de desenvolvimento
 
 A rota `/dev/design-system` demonstra identidade, cores, tipografia, controles, estados e cards financeiros com dados explicitamente fictícios. Inputs, tema, toast, ocultação de saldo e diálogo são interativos.
+
+A seção de botões apresenta verticalmente as variantes efetivamente usadas no produto (`primary`, `secondary`, `outline`, `ghost` como ação de texto e `destructive`), além de ações com ícone, somente com ícone, desabilitadas e em carregamento. Os exemplos usam `Button` e `IconButton` reais, com textos dos fluxos do aplicativo, e acompanham os temas claro, escuro e sistema pelos tokens globais.
 
 1. Execute `npm start`.
 2. Abra a aplicação em desenvolvimento.

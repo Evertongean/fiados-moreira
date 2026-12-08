@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } f
 
 import { AppText } from '@/components/ui/AppText';
 import { useTheme } from '@/hooks/useTheme';
+import { brandColors } from '@/theme/colors';
 
 export type ButtonVariant =
   'primary' | 'primaryOutline' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'link';
@@ -29,20 +30,27 @@ export function Button({
   fullWidth = false,
   icon: Icon,
   iconPosition = 'left',
+  accessibilityLabel,
+  accessibilityState,
   disabled,
   onPress,
   ...props
 }: ButtonProps) {
   const { tokens } = useTheme();
-  const isDisabled = Boolean(disabled || loading);
-  const palette = getButtonPalette(variant, tokens.colors);
+  const isDisabled = Boolean(disabled);
+  const isInteractionDisabled = isDisabled || loading;
+  const palette = isDisabled
+    ? getDisabledButtonPalette(tokens.colors)
+    : getButtonPalette(variant, tokens.colors);
   const iconSize = size === 'sm' ? 17 : 20;
 
   return (
     <Pressable
+      {...props}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityRole="button"
-      accessibilityState={{ disabled: isDisabled, busy: loading }}
-      disabled={isDisabled}
+      accessibilityState={{ ...accessibilityState, disabled: isInteractionDisabled, busy: loading }}
+      disabled={isInteractionDisabled}
       onPress={(event) => {
         if (variant === 'primary' || variant === 'destructive') {
           void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -54,42 +62,45 @@ export function Button({
         {
           minHeight: heights[size],
           paddingHorizontal: size === 'sm' ? 14 : size === 'icon' ? 12 : 20,
+          paddingVertical: size === 'sm' ? 8 : size === 'lg' ? 14 : 12,
           borderRadius: tokens.radius.md,
           backgroundColor: palette.background,
           borderColor: palette.border,
-          opacity: isDisabled ? 0.52 : pressed ? 0.78 : 1,
-          transform: [{ scale: pressed && !isDisabled ? 0.985 : 1 }],
+          opacity: pressed && !isInteractionDisabled ? 0.78 : 1,
+          transform: [{ scale: pressed && !isInteractionDisabled ? 0.985 : 1 }],
         },
         variant === 'link' && styles.link,
         fullWidth && styles.fullWidth,
       ]}
-      {...props}
     >
-      {loading ? (
-        <ActivityIndicator color={palette.foreground} size="small" />
-      ) : (
-        <View style={styles.content}>
-          {Icon && iconPosition === 'left' ? (
-            <Icon color={palette.foreground} size={iconSize} strokeWidth={2.2} />
-          ) : null}
-          <AppText
-            color="foreground"
-            style={[
-              styles.label,
-              {
-                color: palette.foreground,
-                textDecorationLine: variant === 'link' ? 'underline' : 'none',
-              },
-            ]}
-            variant="button"
-          >
-            {label}
-          </AppText>
-          {Icon && iconPosition === 'right' ? (
-            <Icon color={palette.foreground} size={iconSize} strokeWidth={2.2} />
-          ) : null}
-        </View>
-      )}
+      <View style={styles.content}>
+        {loading ? (
+          <ActivityIndicator
+            color={palette.foreground}
+            size="small"
+            testID="button-loading-indicator"
+          />
+        ) : null}
+        {!loading && Icon && iconPosition === 'left' ? (
+          <Icon color={palette.foreground} size={iconSize} strokeWidth={2.2} />
+        ) : null}
+        <AppText
+          color="foreground"
+          style={[
+            styles.label,
+            {
+              color: palette.foreground,
+              textDecorationLine: variant === 'link' ? 'underline' : 'none',
+            },
+          ]}
+          variant="button"
+        >
+          {label}
+        </AppText>
+        {!loading && Icon && iconPosition === 'right' ? (
+          <Icon color={palette.foreground} size={iconSize} strokeWidth={2.2} />
+        ) : null}
+      </View>
     </Pressable>
   );
 }
@@ -102,34 +113,44 @@ function getButtonPalette(
     case 'primaryOutline':
       return { background: colors.surface, foreground: colors.primary, border: colors.primary };
     case 'secondary':
-      return { background: colors.secondary, foreground: colors.primary, border: 'transparent' };
+      return { background: colors.secondary, foreground: colors.primary, border: colors.secondary };
     case 'outline':
-      return { background: 'transparent', foreground: colors.foreground, border: colors.border };
+      return { background: 'transparent', foreground: colors.primary, border: colors.primary };
     case 'ghost':
       return { background: 'transparent', foreground: colors.primary, border: 'transparent' };
     case 'destructive':
       return {
-        background: colors.destructive,
-        foreground: colors.surface,
-        border: colors.destructive,
+        background: brandColors.danger,
+        foreground: brandColors.white,
+        border: brandColors.danger,
       };
     case 'link':
       return { background: 'transparent', foreground: colors.primary, border: 'transparent' };
     case 'primary':
     default:
       return {
-        background: colors.primary,
-        foreground: colors.primaryForeground,
-        border: colors.primary,
+        background: brandColors.action,
+        foreground: brandColors.white,
+        border: brandColors.action,
       };
   }
 }
 
+function getDisabledButtonPalette(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
+  return {
+    background: colors.disabled,
+    foreground: colors.foreground,
+    border: colors.disabled,
+  };
+}
+
 const styles = StyleSheet.create({
   base: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
+    overflow: 'hidden',
   },
   content: {
     flexShrink: 1,
@@ -140,5 +161,5 @@ const styles = StyleSheet.create({
   },
   label: { flexShrink: 1, textAlign: 'center' },
   fullWidth: { width: '100%' },
-  link: { minHeight: 40, paddingHorizontal: 8 },
+  link: { minHeight: 40, paddingHorizontal: 8, paddingVertical: 8 },
 });

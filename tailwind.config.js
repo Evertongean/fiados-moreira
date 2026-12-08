@@ -31,7 +31,9 @@ module.exports = {
         brand: {
           dark: '#10271F',
           primary: '#184D37',
+          action: '#245640',
           accent: '#22C55E',
+          danger: '#B91C1C',
         },
       },
       borderRadius: {
